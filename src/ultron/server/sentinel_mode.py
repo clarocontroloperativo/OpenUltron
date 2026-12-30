@@ -71,4 +71,4 @@ def presence() -> dict[str, Any]:
 def run(name: str, args: dict[str, Any], said: str) -> str:
     on = args.get("on") is not False
     set_look("humanoid" if on else "orb")
-    return "Switching to my humanoid form." if on else "Back to the orb."
+    return "Cambiando a mi forma humanoide." if on else "De vuelta al orbe."

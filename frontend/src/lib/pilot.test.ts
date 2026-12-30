@@ -53,10 +53,10 @@ it('hands the request and only cloud AIs to the phone', async () => {
 
 it('says what is missing', async () => {
   native.calls.length = 0;
-  expect(await fly('x', { ...link, nvidia: '' }, new AbortController().signal)).toContain('AI key');
+  expect(await fly('x', { ...link, nvidia: '' }, new AbortController().signal)).toContain('clave de IA');
   expect(native.calls).toEqual([]);
   native.fail = true;
-  expect(await fly('x', link, new AbortController().signal)).toContain('switched off');
+  expect(await fly('x', link, new AbortController().signal)).toContain('desactivado');
 });
 
 it('has a second AI to ask when Google’s first one is overloaded', () => {

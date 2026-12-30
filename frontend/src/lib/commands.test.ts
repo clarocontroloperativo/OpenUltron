@@ -15,10 +15,14 @@ it.each([
   ['open Wi-Fi settings', { action: 'settings', text: 'wifi' }],
   ['Set an alarm for 7:30 am', { action: 'alarm', hour: 7, minute: 30, text: '' }],
   ['set alarm at 6 p.m. called gym', { action: 'alarm', hour: 18, minute: 0, text: 'gym' }],
-  ['wake me up at 7', { action: 'alarm', hour: 7, minute: 0, text: 'Wake up' }],
+  ['wake me up at 7', { action: 'alarm', hour: 7, minute: 0, text: 'Despertar' }],
+  ['despiértame a las 7', { action: 'alarm', hour: 7, minute: 0, text: 'Despertar' }],
+  ['pon una alarma para las 7:30 am', { action: 'alarm', hour: 7, minute: 30, text: '' }],
   ['set a timer for 10 minutes', { action: 'timer', number: 600 }],
+  ['pon un temporizador de 10 minutos', { action: 'timer', number: 600 }],
   ['start a 2 hour timer', { action: 'timer', number: 7200 }],
   ['remind me in 20 minutes to check the oven', { action: 'remindin', number: 1200, text: 'check the oven' }],
+  ['recuérdame en 20 minutos revisar el horno', { action: 'remindin', number: 1200, text: 'revisar el horno' }],
   ['remind me to stretch in an hour', { action: 'remindin', number: 3600, text: 'stretch' }],
   ['remind me to call mom at 5 pm', { action: 'remindat', hour: 17, minute: 0, text: 'call mom' }],
   ['remind me at 9 pm to lock the door', { action: 'remindat', hour: 21, minute: 0, text: 'lock the door' }],
@@ -27,13 +31,17 @@ it.each([
   ['pause the music', { action: 'pause' }],
   ['play the next song', { action: 'next' }],
   ['volume 40%', { action: 'volume', number: 40 }],
+  ['sube el volumen', { action: 'louder' }],
   ['turn the volume up', { action: 'louder' }],
   ['turn on the flashlight', { action: 'torch', number: 1 }],
+  ['enciende la linterna', { action: 'torch', number: 1 }],
   ['torch off', { action: 'torch', number: 0 }],
   ["what's my battery", { action: 'battery' }],
+  ['cuánta batería tengo', { action: 'battery' }],
   ['call +91 98765 43210', { action: 'call', text: '+919876543210' }],
   ['play Lonely by Akon', { action: 'playthis', text: 'Lonely by Akon' }],
   ['play a song called Kesariya on YouTube', { action: 'playthis', text: 'Kesariya' }],
+  ['abre WhatsApp', { action: 'open', text: 'WhatsApp' }],
 ])('%s', (text, want) => expect(said(text)).toEqual(want));
 
 it.each([
@@ -45,6 +53,7 @@ it('linked to the PC, the PC does them unless you say "on my phone"', () => {
   expect(said('open youtube', true)).toBeNull();
   expect(said('open youtube on my phone', true)).toEqual({ action: 'open', text: 'youtube' });
   expect(said('turn on the torch on my phone', true)).toEqual({ action: 'torch', number: 1 });
+  expect(said('abre youtube en mi teléfono', true)).toEqual({ action: 'open', text: 'youtube' });
 });
 
 it('reads clock times as the next moment they can mean', () => {
@@ -52,13 +61,14 @@ it('reads clock times as the next moment they can mean', () => {
   expect(at('7')).toBe(new Date(2026, 2, 1, 19, 0).toString());
   expect(at('7', true)).toBe(new Date(2026, 2, 2, 7, 0).toString());
   expect(at('noon')).toBe(new Date(2026, 2, 2, 12, 0).toString());
+  expect(at('mediodía')).toBe(new Date(2026, 2, 2, 12, 0).toString());
   for (const bad of ['24', '7:61', '13 pm', '0 am', 'soon']) expect(at(bad)).toBeNull();
 });
 
 it('hands back what the phone cannot do', async () => {
   expect(await runCommand({ action: 'open', text: 'clock' })).toBe('Opening Clock.');
   expect(await runCommand({ action: 'open', text: 'door' })).toBeNull();
-  expect(await runCommand({ action: 'toofar' })).toMatch(/24 hours/);
+  expect(await runCommand({ action: 'toofar' })).toMatch(/24 horas/);
 });
 
 // Runs a check in a given time zone; vi.unstubAllEnvs puts TZ back afterwards.

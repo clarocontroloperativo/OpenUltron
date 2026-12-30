@@ -20,38 +20,42 @@ beforeEach(() => {
 const go = () => new AbortController().signal;
 
 it('remembers, lists and forgets what you ask', () => {
-  expect(memoryCommand('what do you remember about me?')).toMatch(/haven’t asked/);
-  expect(memoryCommand('Ultron, remember that my sister is called Asha.')).toBe('I’ll remember: my sister is called Asha.');
+  expect(memoryCommand('what do you remember about me?')).toMatch(/Todavía no me has pedido recordar nada/);
+  expect(memoryCommand('Ultron, remember that my sister is called Asha.')).toBe('Recordaré: my sister is called Asha.');
   memoryCommand('remember I park on level 3');
   expect(memoryNote()).toContain('my sister is called Asha; I park on level 3');
-  expect(memoryCommand('forget where I park')).toBe('Forgotten: I park on level 3.');
+  expect(memoryCommand('forget where I park')).toBe('Olvidado: I park on level 3.');
   memoryCommand('remember I park on level 3');
-  expect(memoryCommand('forget about my sister')).toBe('Forgotten: my sister is called Asha.');
+  expect(memoryCommand('forget about my sister')).toBe('Olvidado: my sister is called Asha.');
   expect(memoryNote()).not.toContain('Asha');
+  expect(memoryCommand('Ultron, recuerda que vivo en Lima.')).toBe('Recordaré: vivo en Lima.');
+  expect(memoryCommand('olvida que vivo en Lima')).toBe('Olvidado: vivo en Lima.');
 });
 
 it('deletes everything only when you say so in full', () => {
   memoryCommand('remember I like tea');
   memoryCommand('remember I like jazz');
-  expect(memoryCommand('forget everything')).toMatch(/all 2 things/);
-  expect(memoryCommand('forget I like')).toMatch(/Which one/);
+  expect(memoryCommand('forget everything')).toMatch(/los 2 datos/);
+  expect(memoryCommand('forget I like')).toMatch(/¿Cuál de ellas/);
   expect(memoryNote()).toContain('tea');
-  expect(memoryCommand('delete all my memories')).toMatch(/Done/);
+  expect(memoryCommand('delete all my memories')).toMatch(/Listo/);
   expect(memoryNote()).toBe('');
 });
 
 it('never keeps secrets, and leaves other sentences to the AI', () => {
-  for (const s of ['remember my wifi password is hunter2', 'remember my card 4111 1111 1111 1111', 'remember that my pin is 4821']) expect(memoryCommand(s)).toMatch(/don’t keep/);
+  for (const s of ['remember my wifi password is hunter2', 'remember my card 4111 1111 1111 1111', 'remember that my pin is 4821', 'recuerda que mi contraseña es secret123']) expect(memoryCommand(s)).toMatch(/No guardo contraseñas/);
   expect(memoryNote()).toBe('');
   for (const s of ['remember when we talked about cars', 'do you remember my name', 'forget it', 'I forget things', 'remember me']) expect(memoryCommand(s)).toBeNull();
 });
 
 it.each([
   ['what is the weather in New Delhi tomorrow?', { kind: 'weather', query: 'New Delhi' }],
+  ['cómo está el clima en Lima hoy?', { kind: 'weather', query: 'Lima' }],
   ['will it rain today', { kind: 'weather', query: '' }],
   ['weather', { kind: 'weather', query: '' }],
   ["what's in the news today?", { kind: 'news', query: '' }],
   ['news about cricket', { kind: 'news', query: 'cricket' }],
+  ['noticias sobre tecnología', { kind: 'news', query: 'tecnología' }],
   ['search the web for the height of Mount Kenya', { kind: 'web', query: 'the height of Mount Kenya' }],
   ['google best phones 2026', { kind: 'web', query: 'best phones 2026' }],
   ['who won the match yesterday', { kind: 'web', query: 'who won the match yesterday' }],
@@ -94,7 +98,7 @@ it('asks for the city once, then keeps it', async () => {
   vi.stubGlobal('fetch', async (url: string) => ({
     json: async () => (url.includes('geocoding') ? { results: [{ name: 'Pune', country: 'India', latitude: 1, longitude: 2 }] } : { current: { weather_code: 61, temperature_2m: 24.3, apparent_temperature: 25, relative_humidity_2m: 80, wind_speed_10m: 9 }, daily: { weather_code: [61, 0, 3], temperature_2m_min: day, temperature_2m_max: day, precipitation_probability_max: day } }),
   }));
-  expect(await facts('weather in Pune', go())).toMatch(/Weather in Pune, India\. Now: light rain, 24\.3 °C/);
+  expect(await facts('weather in Pune', go())).toMatch(/Weather in Pune, India\. Now: lluvia ligera, 24\.3 °C/);
   expect(await facts('will it rain tomorrow', go())).toMatch(/Weather in Pune/);
 });
 

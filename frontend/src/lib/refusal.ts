@@ -44,7 +44,7 @@ export function backoff(r: Refusal | null): number {
 /** What the banner says. No port number: the built HUD talks to its own origin, so the
  *  only thing we know for certain is which door to knock on next. */
 export const BANNER = {
-  title: 'Ultron’s server isn’t answering.',
-  hint: 'Check the tray icon, or run this in Ultron’s folder:',
+  title: 'El servidor de Ultron no responde.',
+  hint: 'Revisa el icono de la bandeja o ejecuta esto en la carpeta de Ultron:',
   command: 'uv run ultron doctor',
 };

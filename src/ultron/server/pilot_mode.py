@@ -84,7 +84,8 @@ type "2+3="
 Next screen text "Display is 5". Your reply:
 done "2 plus 3 is 5."
 Never close, delete or change anything the request didn't ask for.
-Never type passwords, PINs or card numbers. If you can't do it, say why, then done."""
+Never type passwords, PINs or card numbers. If you can't do it, say why, then done.
+Always write say "..." and done "..." messages in natural Spanish."""
 
 _CMD = re.compile(
     r"^(?P<cmd>open|click|point|type|press|scroll|wait|say|done)\b\s*(?P<rest>.*)$",
@@ -162,7 +163,7 @@ class _Stop:
                 presses = [t for t in presses if now - t < 1.0] + [now]
                 # A long gap can hide two presses as one: better stop than miss.
                 if len(presses) >= 2 or away > 0.25:
-                    self.why = "You pressed Esc twice, so I stopped."
+                    self.why = "Presionaste Esc dos veces, así que me detuve."
             was_down, looked = held, now
             time.sleep(0.025)
 
@@ -173,7 +174,7 @@ class _Stop:
         if self.cursor and not self.why:
             x, y = _cursor_pos()
             if abs(x - self.cursor[0]) + abs(y - self.cursor[1]) > MOVED_PX:
-                self.why = "You moved the mouse, so I stopped."
+                self.why = "Moviste el ratón, así que me detuve."
         return bool(self.why)
 
     def close(self) -> None:
@@ -193,9 +194,9 @@ def set_on(on: bool) -> str:
     STATE.update(on=on, at=time.time(), status="ready" if on else "")
     if on:
         return (
-            "Pilot mode on. Tell me what to do on your PC. Press Esc twice to stop me."
+            "Modo Piloto activado. Dime qué hacer en tu PC. Presiona Esc dos veces para detenerme."
         )
-    return "Pilot mode off."
+    return "Modo Piloto desactivado."
 
 
 def active() -> bool:
@@ -211,17 +212,29 @@ def active() -> bool:
 # way round: only a clearly interrogative shape is the brain's, and everything else —
 # "can/could/would/will you ..." included, since that is nearly always an order — is
 # Pilot's.
-_WAKE = re.compile(r"^\s*(?:hey|ok|okay|so|and)?[\s,]*(?:ultron)[\s,.:!]*", re.I)
+_WAKE = re.compile(
+    r"^\s*(?:hey|ok|okay|so|and|oye|hola|bueno|y)?[\s,]*(?:ultr[oó]n)[\s,.:!]*", re.I
+)
 _WH = re.compile(
-    r"^\s*(?:what|what's|whats|who|who's|whose|where|when|why|how|which)\b", re.I
+    r"^\s*¿?\s*(?:what|what's|whats|who|who's|whose|where|when|why|how|which|"
+    r"qu[eé]|qui[eé]n(?:es)?|d[oó]nde|cu[aá]ndo|por qu[eé]|c[oó]mo|cu[aá]l(?:es)?|cu[aá]nt[oa]s?)\b",
+    re.I,
 )
 # Filler in front of the real words, stripped as often as it appears so that
 # "can you please open" comes down to "open". "do you mind" is here, not below:
 # it is a polite order, not a question.
-_POLITE = re.compile(r"^\s*(?:please|now|just|kindly|quickly|do you mind)\s+", re.I)
+_POLITE = re.compile(
+    r"^\s*(?:please|now|just|kindly|quickly|do you mind|"
+    r"por favor|ahora|solo|s[oó]lo|r[aá]pido|te importa)\s+",
+    re.I,
+)
 # An inverted auxiliary, which no order starts with. "do" is not here on its own:
 # "do the next one" is an order, so only the full "do you" counts.
-_AUX = re.compile(r"^\s*(?:is|are|was|were|do you|does|did|am i|have you)\b", re.I)
+_AUX = re.compile(
+    r"^\s*¿?\s*(?:is|are|was|were|do you|does|did|am i|have you|"
+    r"est[aá]s?|eres|hay|tienes|has)\b",
+    re.I,
+)
 
 
 def is_a_request(text: str) -> bool:
@@ -516,10 +529,10 @@ _FILE_LIKE = re.compile(
 # named so may lead anywhere, so only a control named exactly that may be clicked.
 _FILE_OR_SITE = re.compile(r"\S*\.(?:md|py|rs|sh|zip)", re.I)
 
-# "open Calculator" / "open Calculator and add 12 and 30": the open needs no model
+# "open Calculator" / "abre Calculadora y suma 12 y 30": the open needs no model
 _OPEN_FIRST = re.compile(
-    r"^(?:please\s+)?(?:open|launch|start|go to)\s+(.+?)"
-    r"(?:\s*(?:,|\band then\b|\band\b)\s+(.+?))?[.!]?$",
+    r"^(?:(?:please|por favor)\s+)?(?:open|launch|start|go to|abre|abrir|inicia|iniciar|ejecuta|ve a)\s+(.+?)"
+    r"(?:\s*(?:,|\band then\b|\band\b|\by luego\b|\by despu[eé]s\b|\by\b)\s+(.+?))?[.!]?$",
     re.I,
 )
 _NUMS = re.compile(r"\d[\d,.]*\d|\d")
@@ -528,17 +541,19 @@ _NUMS = re.compile(r"\d[\d,.]*\d|\d")
 # "open the file config.ts": the article names nothing, so it is dropped before the
 # page is asked for it. Only before a name with a dot: "open File Manager" is an app
 # (#237).
-_FILE_SAID = re.compile(r"^(?:the\s+)?file\s+(?=\S*\.\w)", re.I)
+_FILE_SAID = re.compile(r"^(?:(?:the|el)\s+)?(?:file|archivo)\s+(?=\S*\.\w)", re.I)
 
 # "the 6th item in the list", "the last file": a position on the screen, not an app
 # or a site, so the open shortcut must not turn it into "launch '6th item'" (#237).
 _POSITION = re.compile(
-    r"\b(?:\d+(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth"
-    r"|ninth|tenth|last)\b",
+    r"\b(?:\d+(?:st|nd|rd|th|[°ºª])|first|second|third|fourth|fifth|sixth|seventh|eighth"
+    r"|ninth|tenth|last|primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|sext[oa]|[uú]ltim[oa])\b",
     re.I,
 )
 _IN_A_LIST = re.compile(
-    r"\b(?:items?|lines?|lists?|files?|links?|results?|entries)\b", re.I
+    r"\b(?:items?|lines?|lists?|files?|links?|results?|entries|"
+    r"elementos?|l[ií]neas?|listas?|archivos?|enlaces?|resultados?|entradas?)\b",
+    re.I,
 )
 
 
@@ -585,7 +600,7 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
 
     run_tool = run_tool or ultron_brain._run_tool
     if not _RUN.acquire(blocking=False):
-        yield "I'm already driving. Press Esc twice to stop me first."
+        yield "Ya estoy controlando la PC. Presiona Esc dos veces para detenerme primero."
         return
     stop = _Stop()
     STATE.update(step=0, since=time.time(), took=0.0)
@@ -624,7 +639,7 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
                     y=y,
                     state="thinking",
                     verb="",
-                    label="reading the screen",
+                    label="leyendo la pantalla",
                     step=0,
                     typed="",
                     target=None,
@@ -637,11 +652,14 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
         if first and _in_a_list(first[1]):  # a position on screen: read it first
             first = None
         if first:  # no model for the open itself
-            _status(f'open "{first[1]}"')
+            _status(f'abrir "{first[1]}"')
             STATE["step"] = 1
             _cursor(state="flying", verb="open", label=first[1][:40], step=1)
             result = _do(conv, "open", {"text": first[1]}, said, stop, run_tool, "")
-            ok = not re.match(r"I couldn't|That isn't|Nothing to", result)
+            ok = not re.match(
+                r"I couldn't|That isn't|Nothing to|No encontr[eé]|Esa no es|No hay nada",
+                result,
+            )
             done_lines.append(f'open "{first[1]}" -> {result[:160]}')
             if result.startswith("Prepared but NOT done"):
                 yield finish(
@@ -656,7 +674,7 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
         retry_hint_for_screen = False
         for _ in range(ROUNDS):
             _status("looking")
-            _cursor(state="thinking", verb="", label="looking", typed="")
+            _cursor(state="thinking", verb="", label="observando", typed="")
             screen, opened = _screen(conv, run_tool, opened), ""
             if screen != previous_screen:
                 click_attempts.clear()
@@ -758,16 +776,20 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
                     retry_hint_for_screen = True
                     continue
                 last = done_lines[-1].split(" -> ", 1)[-1] if done_lines else ""
-                failed = re.match(r"I couldn't|I can't|That isn't", last)
+                failed = re.match(
+                    r"I couldn't|I can't|That isn't|No encontr[eé]|No pude|Esa no es",
+                    last,
+                )
                 yield finish(
                     last
                     if failed
-                    else "I couldn't work out what to do next, so I stopped.",
+                    else "No pude determinar qué hacer a continuación, así que me detuve.",
                     "stopped",
                 )
                 return
         yield finish(
-            "I reached the step limit before finishing; tell me to continue.", "stopped"
+            "Llegué al límite de pasos antes de terminar; dime que continúe.",
+            "stopped",
         )
     except Exception as exc:
         logger.warning("Pilot run failed: %s", exc)
@@ -775,7 +797,7 @@ def run(conv: str, said: str, run_tool=None):  # noqa: ANN001, PLR0912, PLR0915 
         why = str(exc) if isinstance(exc, ultron_brain._NoBrain) else ""
         yield finish(
             why
-            or "Pilot mode hit a problem talking to my brain. Try again in a moment.",
+            or "El modo Piloto tuvo un problema al comunicarse con mi cerebro. Intenta de nuevo en un momento.",
             "error",
         )
     finally:

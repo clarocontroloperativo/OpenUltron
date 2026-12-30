@@ -83,11 +83,16 @@ def test_a_question_while_pilot_is_on_is_answered_from_the_camera(monkeypatch):
 def test_voice_commands_switch_vision_mode():
     assert (
         ultron_brain._instant("v", "vision mode")
-        == "Vision mode on. Show me anything and ask."
+        == "Modo visión activado. Muéstrame cualquier cosa y pregunta."
     )
     assert ultron_brain._VISION["on"] is True
-    assert ultron_brain._instant("v", "exit vision mode") == "Vision mode off."
+    assert ultron_brain._instant("v", "exit vision mode") == "Modo visión desactivado."
     assert ultron_brain._VISION["on"] is False
+    assert (
+        ultron_brain._instant("v", "modo visión")
+        == "Modo visión activado. Muéstrame cualquier cosa y pregunta."
+    )
+    assert ultron_brain._instant("v", "salir del modo visión") == "Modo visión desactivado."
     assert ultron_brain._instant("v", "what is vision mode good for") is None
 
 

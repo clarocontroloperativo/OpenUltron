@@ -8,49 +8,62 @@ from ultron import languages, ultron_voice
 from ultron.server import assistant_tools, ultron_brain
 
 
-def test_english_loads_first_and_hindi_after_it():
-    assert list(languages.packs()) == ["en", "hi"]
+def test_english_loads_first_followed_by_spanish_and_hindi():
+    assert list(languages.packs()) == ["en", "es", "hi"]
     assert all(p["checked_by"] for p in languages.packs().values())
+    assert languages.packs()["es"]["tts_voice"] == "es-MX-JorgeNeural"
 
 
-def test_the_confirmation_pattern_is_exactly_what_it_was_before_the_packs():
-    old = (
-        r"^\s*(yes|yeah|yep|yup|ok(ay)?|sure|send( it| now)?|go ahead|"
-        r"confirm(ed)?|do it|"
-        r"haan?|ha|ji|bhej( do|o)?|haan bhej( do)?)\b[\s.!,]*"
-        r"((please|sir|ultron)[\s.!,]*){0,2}$"
-    )
-    assert ultron_brain._YES.pattern == old
+def test_the_confirmation_patterns_come_from_the_packs():
+    assert languages.phrases("yes") in ultron_brain._YES.pattern
     assert (
         ultron_brain._NO.pattern
-        == r"^\s*(no|nope|nah|cancel|stop|don'?t|mat|nahi|rehne do)\b"
+        == rf"^\s*({languages.phrases('no')})\b"
     )
     assert (
         ultron_brain._YES_AND.pattern
-        == r"^\s*(yes|yeah|yep|ok(ay)?|sure|go ahead|haan?)\b[\s,.!]*(.*)$"
+        == rf"^\s*({languages.phrases('yes_and')})\b[\s,.!]*(.*)$"
     )
 
 
 @pytest.mark.parametrize(
-    "said", ["yes", "Yes, please, Ultron", "haan bhej do", "ji", "go ahead sir"]
+    "said",
+    [
+        "yes",
+        "Yes, please, Ultron",
+        "haan bhej do",
+        "ji",
+        "go ahead sir",
+        "sí",
+        "Sí, por favor, Ultron",
+        "dale",
+        "adelante señor",
+        "envíalo",
+    ],
 )
 def test_yes_phrases_still_approve(said):
     assert ultron_brain._YES.match(said)
 
 
-@pytest.mark.parametrize("said", ["ok what will that do", "open notepad", "nahi"])
+@pytest.mark.parametrize(
+    "said",
+    ["ok what will that do", "open notepad", "nahi", "cancela", "abre el bloc de notas"],
+)
 def test_other_phrases_do_not_approve(said):
     assert not ultron_brain._YES.match(said)
 
 
-def test_remember_forget_remind_words_are_unchanged():
+def test_remember_forget_remind_words_include_english_spanish_and_hindi():
     for kind, said in [
         ("remember", "please remember my plate"),
         ("remember", "yaad rakh lo"),
+        ("remember", "por favor recuerda mi placa"),
         ("forget", "forget the code"),
         ("forget", "bhool jao"),
+        ("forget", "olvida ese código"),
         ("remind", "remind me at five"),
         ("remind", "yaad dila dena"),
+        ("remind", "recuérdame a las cinco"),
     ]:
         assert re.search(rf"\b({languages.phrases(kind)})\b", said, re.I), said
     assert not re.search(rf"\b({languages.phrases('forget')})\b", "open my mail")

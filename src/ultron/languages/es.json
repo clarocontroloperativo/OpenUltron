@@ -1,0 +1,22 @@
+{
+  "code": "es",
+  "name": "Español",
+  "script": "[áéíóúüñÁÉÍÓÚÜÑ¿¡]",
+  "tts_voice": "es-MX-JorgeNeural",
+  "yes": "s[ií]|claro|dale|vale|hecho|de acuerdo|env[ií]a(lo|la)?|m[aá]nda(lo|la)?|adelante|confirm(o|ar|ado)?|hazlo|s[ií] (env[ií]alo|m[aá]ndalo|hazlo|adelante|claro)",
+  "yes_and": "s[ií]|claro|dale|vale|de acuerdo|adelante",
+  "no": "no|cancela(r)?|det[eé]n(te)?|para|olv[ií]dalo|descarta(r)?",
+  "remember": "recuerda|acu[eé]rdate|no olvides|anota|apunta|ten en cuenta|guarda (esto|eso)",
+  "forget": "olvida|borra|elimina",
+  "remind": "recu[eé]rdame|recordatorio|alarma|despi[eé]rtame|av[ií]same|notif[ií]came",
+  "latin_words": [
+    "hola", "gracias", "por", "favor", "señor", "senor", "buenos", "buenas", "días", "dias",
+    "tardes", "noches", "qué", "que", "cómo", "como", "cuándo", "cuando", "dónde", "donde",
+    "quién", "quien", "para", "con", "sin", "pero", "porque", "también", "tambien", "estoy",
+    "está", "esta", "están", "estan", "tengo", "tienes", "tiene", "puede", "puedes", "puedo",
+    "hacer", "ahora", "aquí", "aqui", "hoy", "mañana", "manana", "ayer", "tiempo", "clima",
+    "correo", "noticias", "pantalla", "abre", "abrir", "cierra", "cerrar", "volumen", "listo",
+    "hecho", "claro", "vale", "cancelado", "enviado", "recordatorio", "minutos", "horas"
+  ],
+  "checked_by": "OpenUltron Español (revisado para evitar falsos positivos en confirmaciones)"
+}

@@ -17,7 +17,7 @@ def test_open_website_does_not_reopen_the_same_site(monkeypatch):
     said = "open github.com"
     assert (
         pc_control.run("open_website", {"url_or_search": "github.com"}, said)
-        == "Opened github.com."
+        == "Abierto github.com."
     )
     again = pc_control.run("open_website", {"url_or_search": "github.com"}, said)
     assert "already open" in again and "desktop_click" in again

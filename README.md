@@ -1,6 +1,32 @@
 <div align="center">
 
-<img src="assets/ultron-banner.png" alt="Open Ultron: the glowing red neural orb next to the word ULTRON" width="820">
+<img src="assets/ultron-banner.png" alt="Open Ultron: el orbe neuronal rojo brillante junto a la palabra ULTRON" width="820">
+
+# OpenUltron en Español — Habla con tu PC o teléfono
+
+### Asistente gratuito y de código abierto configurado completamente en español para Windows 10/11 y Android.
+
+> 🇪🇸 **Instalación rápida en Windows:** clona este repositorio, haz doble clic en **`Instalar Ultron.cmd`** y luego abre **`Iniciar Ultron.cmd`**.
+> 📖 **[Ver guía paso a paso en español para Windows](INSTALACION-WINDOWS.md)**
+
+</div>
+
+## Instalación rápida en Windows
+
+```powershell
+git clone https://github.com/clarocontroloperativo/OpenUltron.git
+cd OpenUltron
+```
+
+1. Haz doble clic en **`Instalar Ultron.cmd`** (instala Python con `uv`, dependencias de voz/escritorio, el frontend y crea los accesos directos).
+2. Haz doble clic en **`Iniciar Ultron.cmd`** (o **`Start Ultron.cmd`**) para completar el asistente inicial en español y empezar a hablar con Ultron.
+3. Prueba diciendo: ***"Ultron, ¿qué hora es?"*** o ***"Ultron, modo piloto. Abre la calculadora y suma 12 más 30."***
+
+Consulta todos los detalles, voces en español (`es-PE-AlexNeural`, `es-MX-JorgeNeural`, `es-ES-AlvaroNeural`) y solución de problemas en **[INSTALACION-WINDOWS.md](INSTALACION-WINDOWS.md)**.
+
+---
+
+<div align="center">
 
 # Talk to your PC or your phone. It answers. Then it does the work.
 
@@ -8,7 +34,7 @@
 
 > 🎉 **New: Ultron is on your phone.** Ultron for Android 1.0.12 is out as a test version. **[Download the APK and see what's new](https://github.com/codeWithNitish01/OpenUltron/releases/tag/android-v1.0.12-test)**
 
-### 📖 Setup guides: [💻 PC guide](docs/getting-started/voice-assistant.md) · [📱 Android guide](docs/getting-started/android.md)
+### 📖 Setup guides: [🇪🇸 Guía Windows (Español)](INSTALACION-WINDOWS.md) · [💻 PC guide](docs/getting-started/voice-assistant.md) · [📱 Android guide](docs/getting-started/android.md)
 
 | 💻 **On your PC** | 📱 **On your phone** |
 | :---: | :---: |

@@ -11,19 +11,19 @@ const banner = (timeZone: string) => {
 };
 
 it('asks for a chai in India and a coffee abroad, and never names an amount', () => {
-  expect(banner('Asia/Kolkata')).toContain('<b>chai</b>');
-  expect(banner('America/New_York')).toContain('<b>coffee</b>');
+  expect(banner('Asia/Kolkata')).toContain('<b>un chai</b>');
+  expect(banner('America/New_York')).toContain('<b>un café</b>');
   expect(WAYS.usdt.treats).not.toContain('chai');
-  for (const zone of ['Asia/Kolkata', 'America/New_York']) expect(banner(zone)).not.toMatch(/[₹$]|amount/);
+  for (const zone of ['Asia/Kolkata', 'America/New_York']) expect(banner(zone)).not.toMatch(/[₹$]|amount|monto/);
 });
 
 it('opens at every tap on Pilot, with the treat, the QR code and the button to start', () => {
   const pilot = (state: 'off' | 'ready') =>
     renderToStaticMarkup(
-      <SupportBill title="Pilot is a premium feature. You get it free." onClose={() => undefined} foot={<PilotButton state={state} onStart={() => undefined} />}>
+      <SupportBill title="Piloto es una función premium. Aquí la tienes gratis." onClose={() => undefined} foot={<PilotButton state={state} onStart={() => undefined} />}>
         <PilotAbout state={state} onRun={() => undefined} />
       </SupportBill>,
     );
-  expect(pilot('ready')).toMatch(/premium feature.*jv-treat.*support\/.*\.png.*Start Pilot/s);
-  expect(pilot('off')).toContain('Open Android settings');
+  expect(pilot('ready')).toMatch(/función premium.*jv-treat.*support\/.*\.png.*Iniciar Piloto/s);
+  expect(pilot('off')).toContain('Abrir ajustes de Android');
 });

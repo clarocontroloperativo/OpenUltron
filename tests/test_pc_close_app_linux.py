@@ -95,4 +95,4 @@ def test_never_closes_the_desktop_or_ultron_itself(linux, said):
 def test_closing_still_needs_a_yes(linux):
     out = pc_control.run("close_app", {"name": "Calculator"}, "close the calculator")
 
-    assert out["action"] == "close_app" and "close kcalc (1 process)" in out["confirm"]
+    assert out["action"] == "close_app" and "cerrar kcalc (1 proceso)" in out["confirm"]

@@ -13,7 +13,7 @@ describe('first-run "Your voice" step', () => {
   it('says it is fetching the lines instead of showing three empty boxes', () => {
     const html = show({ lines: [] });
 
-    expect(html).toContain('Fetching the sentences to read');
+    expect(html).toContain('Cargando las frases para leer');
     expect(html).not.toContain('class="jv-voice"');
     expect(html).not.toContain('<button');
   });
@@ -21,21 +21,21 @@ describe('first-run "Your voice" step', () => {
   it('reports why the lines are missing while the server is down', () => {
     const html = show({ lines: [], loadErr: 'error 502' });
 
-    expect(html).toContain('reach my server yet (error 502)');
-    expect(html).toContain('Trying again');
+    expect(html).toContain('conectar con mi servidor (error 502)');
+    expect(html).toContain('Reintentando');
   });
 
   it('lists every line to read out loud', () => {
     const html = show();
 
     for (const line of LINES) expect(html).toContain(line);
-    expect(html.match(/aria-label="Record"/g)).toHaveLength(LINES.length);
+    expect(html.match(/aria-label="Grabar"/g)).toHaveLength(LINES.length);
   });
 
   it('marks the next line to record and the finished ones', () => {
     const html = show({ clips: [{ blob: new Blob(), secs: 2 }, null, null], rec: 1 });
 
-    expect(html).toContain('aria-label="Stop recording"');
-    expect(html.match(/aria-label="Record"/g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Detener grabación"');
+    expect(html.match(/aria-label="Grabar"/g)).toHaveLength(1);
   });
 });

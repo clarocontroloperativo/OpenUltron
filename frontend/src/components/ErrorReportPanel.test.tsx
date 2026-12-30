@@ -20,9 +20,9 @@ describe('ErrorReportPanel', () => {
   });
 
   it('hides the GitHub report link when only setup can fix it', () => {
-    const link = 'Report as GitHub issue';
+    const link = 'Reportar problema en GitHub';
     expect(show({ cause: 'setup' })).not.toContain(link);
-    expect(show({ cause: 'setup' })).toContain('Copy details');
+    expect(show({ cause: 'setup' })).toContain('Copiar detalles');
     expect(show({ cause: 'no-brain' })).toContain(link);
     expect(show()).toContain(link);
   });

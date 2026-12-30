@@ -249,51 +249,59 @@ export async function readQr(v: HTMLVideoElement): Promise<string> {
 
 // ------------------------------------------------------------------- cameras
 export const ALLOW_CAMERA = (): string =>
-  onWebPhone() ? 'Allow it for this page in your browser’s settings, then open the camera again.' : 'Allow it in Android Settings, Apps, Ultron, Permissions.';
+  onWebPhone() ? 'Permítela para esta página en los ajustes de tu navegador y vuelve a abrir la cámara.' : 'Permítela en Ajustes de Android, Aplicaciones, Ultron, Permisos.';
 export type Cam = 'back' | 'front' | 'both';
 
 /** "open the front camera", "use both cameras", "flip the camera", "exit vision": which one, or null. */
 export function cameraCommand(said: string, now: Cam): Cam | 'on' | 'off' | null {
   const s = said
     .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z ]/g, ' ')
-    .replace(/\b(ultron|please|the|my|to|mode|now)\b/g, ' ')
+    .replace(/\b(ultron|please|por favor|the|my|to|mode|modo|now|ahora|la|el|las|mi|de|a)\b/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  if (/^(exit|close|stop|end|turn off) (vision|cameras?)$/.test(s)) return 'off';
-  if (/^(flip|switch|change) cameras?$/.test(s)) return now === 'back' ? 'front' : 'back';
-  const m = s.match(/^(?:(?:open|start|turn on|switch|use|show) )?(back|rear|front|selfie|both|dual) cameras?$/);
-  if (m) return /front|selfie/.test(m[1]) ? 'front' : /both|dual/.test(m[1]) ? 'both' : 'back';
-  return /^((open|start|turn on) (vision|camera)|vision)$/.test(s) ? 'on' : null;
+  if (/^(exit|close|stop|end|turn off|salir|cerrar|detener|apagar|desactivar) (vision|cameras?|camaras?)$/.test(s)) return 'off';
+  if (/^(flip|switch|change|cambiar|voltear|girar) (cameras?|camaras?)$/.test(s)) return now === 'back' ? 'front' : 'back';
+  const m = s.match(/^(?:(?:open|start|turn on|switch|use|show|abrir|iniciar|activar|usar|mostrar|poner) )?(?:(back|rear|front|selfie|both|dual|trasera|posterior|frontal|delantera|ambas|doble) (?:cameras?|camaras?)|(?:cameras?|camaras?) (trasera|posterior|frontal|delantera|selfie|doble))$/);
+  const which = m?.[1] || m?.[2];
+  if (which) return /front|selfie|frontal|delantera/.test(which) ? 'front' : /both|dual|ambas|doble/.test(which) ? 'both' : 'back';
+  return /^((open|start|turn on|abrir|iniciar|activar|poner) (vision|camera|camara)|vision)$/.test(s) ? 'on' : null;
 }
 
 /** "switch to humanoid", "can you change to your human form", "back to the orb": which look, or null. */
 export function lookCommand(said: string): 'orb' | 'humanoid' | null {
   const s = said
     .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/ऑर्ब|ओर्ब|और्ब|(ऑब|ओब|और|ऑफ)(?= मोड)/g, 'orb')
     .replace(/ह्यू?मै?नॉ?[^ ]*ड|होलोग्राम|इंसान(?= मोड)/g, 'humanoid')
     .replace(/मोड/g, 'mode')
     .replace(/[^a-z ]/g, ' ')
     .replace(/\b(orb|ob|humanoid)mode\b/g, '$1 mode')
     .replace(/\b(do|kar do|karo|kar|de do|ho jao|ban ?jao|jao|me|mein|main) *$/, '') // "orb mode kar do"
-    .replace(/\b(humanoids|hologram|sentinel|human (oid|void|id|form|version(?! (of|for)\b)|mode|look|avatar)|(humanity|humane|human eyed|android) (mode|form|look))\b/g, 'humanoid')
+    .replace(/\b(humanoids|humanoides?|hologram|holograma|sentinel|centinela|forma humana|human (oid|void|id|form|version(?! (of|for)\b)|mode|look|avatar)|(humanity|humane|human eyed|android) (mode|form|look))\b/g, 'humanoid')
+    .replace(/\b(orbe|orbes|esfera)\b/g, 'orb')
     // Speech recognition writes "orb" as one of these. Only before "mode", where they mean nothing else.
-    .replace(/\b(orbs|ob|o b|obi|obe|or|ore|oar|arb|orp|aub|aur|org|orbit|off|of|all|op|herb|web|ball) (mode|mod|mood|form|look)\b/g, 'orb')
-    .replace(/\bback to (the )?(orbs|ob|o b|obe|arb|orp|orbit)\b/g, 'orb')
-    .replace(/^\s*((ultron|please|hey|ok|okay) )*((can|could|will|would) you )?/, '');
+    .replace(/\b(orbs|ob|o b|obi|obe|or|ore|oar|arb|orp|aub|aur|org|orbit|off|of|all|op|herb|web|ball) (mode|mod|mood|form|look|modo)\b/g, 'orb')
+    .replace(/\b(back to (the )?|volver al? )(orbs|ob|o b|obe|arb|orp|orbit|orb)\b/g, 'orb')
+    .replace(/^\s*((ultron|please|por favor|hey|ok|okay|oye) )*((can|could|will|would) you |puedes |podrias )?/, '');
   // A short request that names the look. Questions and jobs about it go to the AI.
   if (s.length > 70 || !/\b(humanoid|orb)\b/.test(s)) return null;
-  if (/\b(what|why|how|who|when|is|are|does|do|did|explain|tell|about|search|find|play|message|send|call|write|rewrite|draw|picture|photo|video|buy|remind|remember|news|google|youtube|open the camera)\b/.test(s)) return null;
-  return /\borb\b(?!.*humanoid)|\b(off|close|stop|exit|quit|leave|disable|hide|remove)\b/.test(s) ? 'orb' : 'humanoid';
+  if (/\b(what|why|how|who|when|is|are|does|do|did|explain|tell|about|search|find|play|message|send|call|write|rewrite|draw|picture|photo|video|buy|remind|remember|news|google|youtube|open the camera|que|por que|como|quien|cuando|explica|dime|busca|encuentra|reproduce|envia|llama|escribe|dibuja|foto|compra|recuerda|noticias)\b/.test(s)) return null;
+  return /\borb\b(?!.*humanoid)|\b(off|close|stop|exit|quit|leave|disable|hide|remove|salir|cerrar|desactivar|quitar|ocultar)\b/.test(s) ? 'orb' : 'humanoid';
 }
 
 /** The AI answers with this when it understood a wish for another look that lookCommand missed. Now and then it copies our own words from the talk so far: they count too, or it would claim a switch that didn't happen. */
 export const askedLook = (reply: string): 'orb' | 'humanoid' | null => {
-  const m = reply.match(/\[look: ?(orb|humanoid)\]|^\W*(?:back to the (?:red |neural )?(orb)|switching to my (humanoid) form)\b/i);
-  return m ? ((m[1] ?? m[2] ?? m[3]).toLowerCase() as 'orb' | 'humanoid') : null;
+  const m = reply.match(/\[look: ?(orb|humanoid)\]|^\W*(?:back to the (?:red |neural )?(orb)|switching to my (humanoid) form|de vuelta al (orbe)|cambiando a mi forma (humanoide))\b/i);
+  if (!m) return null;
+  const hit = (m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5]).toLowerCase();
+  return hit.startsWith('orb') ? 'orb' : 'humanoid';
 };
-export const LOOK_SAID = { orb: 'Back to the orb.', humanoid: 'Switching to my humanoid form.' };
+export const LOOK_SAID = { orb: 'De vuelta al orbe.', humanoid: 'Cambiando a mi forma humanoide.' };
 
 type Msg = { role: string; content: string };
 /** Standalone phone: put the camera picture into the last question (OpenAI image format). */

@@ -30,6 +30,8 @@ it.each([
   ["Reply to Ravi that I'm on my way", { do: 'reply', to: 'Ravi', text: "I'm on my way" }],
   ['Ultron, reply to Ravi: can you call me please?', { do: 'reply', to: 'Ravi', text: 'can you call me please?' }],
   ['reply to Ravi Kumar: see you at 8', { do: 'reply', to: 'Ravi Kumar', text: 'see you at 8' }],
+  ['lee mis notificaciones', { do: 'read', chats: false, from: '' }],
+  ['responde a Ravi que ya voy saliendo', { do: 'reply', to: 'Ravi', text: 'ya voy saliendo' }],
 ])('understands: %s', (said, want) => expect(noticeAsk(said)).toEqual(want));
 
 it.each(['read the text', 'open notification settings', 'send a message to Ravi', 'what is a notification', 'write a message', 'did you write this', 'read my mind', 'yes'])('leaves alone: %s', (said) => expect(noticeAsk(said)).toBeNull());
@@ -37,51 +39,54 @@ it.each(['read the text', 'open notification settings', 'send a message to Ravi'
 it('leaves it to a linked PC, unless you say on my phone', () => {
   expect(noticeAsk('read my messages', true)).toBeNull();
   expect(noticeAsk('read my messages on my phone', true)).toEqual({ do: 'read', chats: true, from: '' });
+  expect(noticeAsk('lee mis mensajes en mi teléfono', true)).toEqual({ do: 'read', chats: true, from: '' });
 });
 
 it('reads them out, the newest first', () => {
-  expect(readOut([n({}), MAIL], { chats: false, from: '' })).toBe('2 notifications. WhatsApp: Ravi Kumar says, I am outside. Gmail: City Power, Your bill is ready a link.');
-  expect(readOut([n({}), MAIL], { chats: true, from: '' })).toBe('One message. WhatsApp: Ravi Kumar says, I am outside.');
-  expect(readOut([n({ who: 'Travis' })], { chats: true, from: 'ravi' })).toBe('No new messages from ravi.');
-  expect(readOut([n({ app: 'Messages', who: 'VM-BANK', text: '', code: true })], { chats: false, from: '' })).toBe("One notification. Messages: a code. I don't read those aloud.");
-  expect(readOut(Array.from({ length: 7 }, () => MAIL), { chats: false, from: '' })).toMatch(/^7 notifications\..* And 2 more\./);
+  expect(readOut([n({}), MAIL], { chats: false, from: '' })).toBe('2 notificaciones. WhatsApp: Ravi Kumar dice: I am outside. Gmail: City Power, Your bill is ready un enlace.');
+  expect(readOut([n({}), MAIL], { chats: true, from: '' })).toBe('Un mensaje. WhatsApp: Ravi Kumar dice: I am outside.');
+  expect(readOut([n({ who: 'Travis' })], { chats: true, from: 'ravi' })).toBe('No hay mensajes nuevos de ravi.');
+  expect(readOut([n({ app: 'Messages', who: 'VM-BANK', text: '', code: true })], { chats: false, from: '' })).toBe('Una notificación. Messages: un código. No los leo en voz alta.');
+  expect(readOut(Array.from({ length: 7 }, () => MAIL), { chats: false, from: '' })).toMatch(/^7 notificaciones\..* Y 2 más\./);
   expect(readOut([n({ text: 'word '.repeat(100) })], { chats: false, from: '' }).length).toBeLessThan(260);
 });
 
 it('says it when Android hides a message, never the placeholder', () => {
   const secret = n({ app: 'Messages', who: '', text: '', hidden: true, canReply: false });
   const all = { chats: false, from: '' };
-  expect(readOut([secret], all)).toBe('One notification. Messages: Android hides this message from me. Open Messages to read it.');
-  expect(readOut([secret, n({}), secret], all)).toBe('3 notifications. Messages: Android hides 2 messages from me. Open Messages to read them. WhatsApp: Ravi Kumar says, I am outside.');
-  expect(readOut([secret], { chats: true, from: 'Meera' })).toBe('No new messages from Meera. But Android hides a message in Messages from me, and who sent it. Open Messages to see.');
-  expect(readOut([secret], { chats: true, from: 'messages' })).toContain('Open Messages to read it.');
+  expect(readOut([secret], all)).toBe('Una notificación. Messages: Android me oculta este mensaje. Abre Messages para leerlo.');
+  expect(readOut([secret, n({}), secret], all)).toBe('3 notificaciones. Messages: Android me oculta 2 mensajes. Abre Messages para leerlos. WhatsApp: Ravi Kumar dice: I am outside.');
+  expect(readOut([secret], { chats: true, from: 'Meera' })).toBe('No hay mensajes nuevos de Meera. Pero Android me oculta un mensaje en Messages y quién lo envió. Abre Messages para verlo.');
+  expect(readOut([secret], { chats: true, from: 'messages' })).toContain('Abre Messages para leerlo.');
 });
 
 it('does not reply to a hidden message', async () => {
   phone.list.items = [n({ app: 'Messages', who: '', text: '', hidden: true, canReply: true })];
-  expect(await noticeCommand('reply to Ravi: hello')).toContain('I see none from Ravi. But Android hides a message in Messages');
-  expect(await noticeCommand('reply to Messages: hello')).toContain('I see none from Messages');
+  expect(await noticeCommand('reply to Ravi: hello')).toContain('no veo ninguno de Ravi. Pero Android me oculta un mensaje en Messages');
+  expect(await noticeCommand('reply to Messages: hello')).toContain('no veo ninguno de Messages');
   expect(phone.sent).toEqual([]);
 });
 
 it('opens Android’s page when it is not allowed yet', async () => {
   phone.list = { state: 'off', items: [] };
-  expect(await noticeCommand('read my notifications')).toContain('Allow Ultron');
+  expect(await noticeCommand('read my notifications')).toContain('Permite el acceso a Ultron');
   expect(phone.calls).toEqual(['list', 'allow']);
 });
 
 it('replies only after a yes', async () => {
-  expect(await noticeCommand("reply to Ravi that I'm on my way")).toBe('To Ravi Kumar on WhatsApp: “I\'m on my way” Shall I send it?');
+  expect(await noticeCommand("reply to Ravi that I'm on my way")).toBe('Para Ravi Kumar en WhatsApp: “I\'m on my way” ¿Lo envío?');
   expect([phone.sent, replyWaits()]).toEqual([[], true]);
-  expect(await noticeCommand('Yes, send it.')).toBe('Sent to Ravi Kumar.');
+  expect(await noticeCommand('Yes, send it.')).toBe('Enviado a Ravi Kumar.');
   expect([phone.sent, replyWaits()]).toEqual([[{ key: 'k', text: "I'm on my way" }], false]);
   expect(await noticeCommand('yes')).toBeNull(); // once
   await noticeCommand('reply to Ravi: ठीक है');
-  expect(await noticeCommand('हाँ')).toBe('Sent to Ravi Kumar.');
+  expect(await noticeCommand('हाँ')).toBe('Enviado a Ravi Kumar.');
+  await noticeCommand('responde a Ravi que ya llego');
+  expect(await noticeCommand('sí, envíalo')).toBe('Enviado a Ravi Kumar.');
 });
 
 it('does not send on a no, on something else, or much later', async () => {
-  for (const [said, answer] of [['No', 'Not sent.'], ['Don’t send', 'Not sent.'], ['volume 40', null]] as const) {
+  for (const [said, answer] of [['No', 'No enviado.'], ['Don’t send', 'No enviado.'], ['No lo envíes', 'No enviado.'], ['volume 40', null]] as const) {
     await noticeCommand('reply to Ravi: hello');
     expect(await noticeCommand(said)).toBe(answer);
     expect(await noticeCommand('yes')).toBeNull();
@@ -91,17 +96,17 @@ it('does not send on a no, on something else, or much later', async () => {
   expect(await noticeCommand('yes')).toBeNull();
   await noticeCommand('reply to Ravi: hello');
   vi.useFakeTimers({ now: Date.now() + 61_000 });
-  expect(await noticeCommand('yes')).toContain('a while ago');
+  expect(await noticeCommand('yes')).toContain('hace un rato');
   vi.useRealTimers();
   expect(phone.sent).toEqual([]);
 });
 
 it('says so when it can’t', async () => {
-  expect(await noticeCommand('reply to City Power: thanks')).toContain('I see none from City Power');
+  expect(await noticeCommand('reply to City Power: thanks')).toContain('no veo ninguno de City Power');
   phone.list.items = [n({}), n({ key: 'j', who: 'Ravi Shah' })];
-  expect(await noticeCommand('reply to Ravi: hello')).toBe('Which one: Ravi Kumar, or Ravi Shah? Say the reply again with the full name.');
+  expect(await noticeCommand('reply to Ravi: hello')).toBe('¿A cuál: Ravi Kumar, o Ravi Shah? Repite la respuesta con el nombre completo.');
   phone.list.items = [n({})];
   phone.gone = true;
   await noticeCommand('reply to Ravi: hello');
-  expect(await noticeCommand('send it')).toContain("couldn't send it");
+  expect(await noticeCommand('send it')).toContain('No pude enviarlo');
 });

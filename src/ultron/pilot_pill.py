@@ -33,10 +33,24 @@ def _font(name: str, size: int, variation: str = "") -> ImageFont.FreeTypeFont:
         return ImageFont.load_default(size)
 
 
+_DISPLAY = {
+    "ready": "listo",
+    "looking": "observando",
+    "reading the screen": "leyendo pantalla",
+    "done": "listo",
+    "stopped": "detenido",
+    "error": "error",
+    "waiting for your yes": "esperando tu sí",
+}
+
+
 def mood(status: str) -> str:
-    if status in ("done",):
+    if status in ("done", "listo", "completado"):
         return "done"
-    if status in ("stopped", "error") or status.startswith("waiting"):
+    if (
+        status in ("stopped", "detenido", "error")
+        or status.startswith(("waiting", "esperando"))
+    ):
         return "halt"
     return "busy"
 
@@ -50,7 +64,7 @@ def render(status: str, step: int, secs: float, tick: int, scale: float) -> Imag
     s = SS * scale
     w, h = round(W * s), round(H * s)
     acc = ACCENT[mood(status)]
-    working = mood(status) == "busy" and status not in ("ready", "")
+    working = mood(status) == "busy" and status not in ("ready", "preparado", "")
     img = Image.new("RGB", (w, h), KEY)
 
     # the capsule: a dark vertical gradient, masked to a rounded shape
@@ -90,10 +104,10 @@ def render(status: str, step: int, secs: float, tick: int, scale: float) -> Imag
     core = r * (0.2 + 0.08 * pulse)
     d.ellipse((cx - core, cy - core, cx + core, cy + core), fill=acc)
 
-    # PILOT, letter-spaced
+    # PILOTO, letter-spaced
     x = 44 * u
     title = _font("bahnschrift.ttf", round(15 * s), "SemiBold Condensed")
-    for ch in "PILOT":
+    for ch in "PILOTO":
         d.text((x, cy), ch, font=title, fill=(242, 244, 248), anchor="lm")
         x += d.textlength(ch, font=title) + 2.2 * u
     x += 9 * u
@@ -128,7 +142,7 @@ def render(status: str, step: int, secs: float, tick: int, scale: float) -> Imag
         num = f"{step:02d}"
         d.text((x, cy), num, font=mono, fill=acc, anchor="lm")
         x += d.textlength(num, font=mono) + 8 * u
-    text = status or "ready"
+    text = _DISPLAY.get(status, status) or "listo"
     while text and d.textlength(text, font=mono) > right - x:
         text = text[:-2] + "…"
     d.text((x, cy), text, font=mono, fill=(199, 206, 217), anchor="lm")

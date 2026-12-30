@@ -27,13 +27,13 @@ afterEach(() => vi.unstubAllGlobals());
 describe('Phone security UI', () => {
   it('rejects insecure or non-tailnet manually typed PC addresses like QR scanning does', () => {
     expect(validateManualLink('http://my-pc.tail1.ts.net', 'pair-key-1234')).toEqual({
-      error: 'Use the https://…ts.net address shown on your PC.',
+      error: 'Usa la dirección https://…ts.net que aparece en tu PC.',
     });
     expect(validateManualLink('https://evil.example.com', 'pair-key-1234')).toEqual({
-      error: 'Use the https://…ts.net address shown on your PC.',
+      error: 'Usa la dirección https://…ts.net que aparece en tu PC.',
     });
     expect(validateManualLink('https://my-pc.tail1.ts.net/', '  ')).toEqual({
-      error: 'Enter the pairing key shown on your PC.',
+      error: 'Ingresa la clave de vinculación que aparece en tu PC.',
     });
     expect(validateManualLink('HTTPS://MY-PC.TAIL1.TS.NET/', ' pair-key-1234 ')).toEqual({
       address: 'https://my-pc.tail1.ts.net',
@@ -47,14 +47,14 @@ describe('Phone security UI', () => {
     const withoutCopied = renderToStaticMarkup(
       <PhoneLinkSettings link={base} linked={false} onChange={vi.fn()} onSave={vi.fn()} onScan={vi.fn()} onForget={vi.fn()} />,
     );
-    expect(withoutCopied).toContain('Without the PC: NVIDIA.');
-    expect(withoutCopied).not.toContain('keys copied from your PC');
+    expect(withoutCopied).toContain('Sin la PC: NVIDIA.');
+    expect(withoutCopied).not.toContain('claves copiadas de tu PC');
 
     localStorage.setItem('ultron.phone.pckeys', JSON.stringify({ nvidia: 'pc-nv', paid_available: ['claude'] }));
     const withCopied = renderToStaticMarkup(
       <PhoneLinkSettings link={base} linked={false} onChange={vi.fn()} onSave={vi.fn()} onScan={vi.fn()} onForget={vi.fn()} />,
     );
-    expect(withCopied).toContain('keys copied from your PC');
+    expect(withCopied).toContain('claves copiadas de tu PC');
   });
 
   it('offers uncopied PC paid providers as Key on your PC, off without copying their secret yet', () => {
@@ -62,7 +62,7 @@ describe('Phone security UI', () => {
     const html = renderToStaticMarkup(
       <PhoneSetup link={loadLink()} step="key" onStep={vi.fn()} onSave={vi.fn()} onScan={vi.fn()} onClose={vi.fn()} />,
     );
-    expect(html).toContain('Key on your PC, off');
-    expect(html).not.toContain('Key from your PC');
+    expect(html).toContain('Clave en tu PC, desactivada');
+    expect(html).not.toContain('Clave desde tu PC');
   });
 });

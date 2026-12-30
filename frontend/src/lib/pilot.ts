@@ -31,13 +31,13 @@ export const pilotRoutes = (link: PhoneLink, pc = pcKeys()) =>
 /** Does the request; resolves to what Ultron says at the end. */
 export async function fly(request: string, link: PhoneLink, signal: AbortSignal): Promise<string> {
   const ways = pilotRoutes(link);
-  if (!ways.length) return 'Pilot needs an AI key. Add a free one in Settings.';
+  if (!ways.length) return 'Piloto necesita una clave de IA. Añade una gratuita en Ajustes.';
   const halt = () => void invoke('plugin:ultronpilot|halt').catch(() => undefined);
   signal.addEventListener('abort', halt);
   try {
     return (await invoke<{ said: string }>('plugin:ultronpilot|fly', { request, routes: ways })).said;
   } catch (e) {
-    return errorText(e) === 'off' ? 'Pilot is switched off in Android’s Accessibility settings.' : 'Pilot couldn’t start. Check your AI key in Settings.';
+    return errorText(e) === 'off' ? 'Piloto está desactivado en los ajustes de accesibilidad de Android.' : 'Piloto no pudo iniciar. Revisa tu clave de IA en Ajustes.';
   } finally {
     signal.removeEventListener('abort', halt);
   }

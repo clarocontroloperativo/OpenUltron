@@ -40,13 +40,14 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 const brief = async (text = 'morning brief') => runCommand(parseCommand(text)!);
 
-it.each(['morning brief', 'Ultron, give me my morning brief please', 'brief me', 'daily briefing', "what's my morning brief?", 'read me the daily brief'])('knows "%s"', (text) =>
+it.each(['morning brief', 'Ultron, give me my morning brief please', 'brief me', 'daily briefing', "what's my morning brief?", 'read me the daily brief', 'resumen de la mañana', 'dame mi resumen diario'])('knows "%s"', (text) =>
   expect(parseCommand(text)).toEqual({ action: 'brief', text: '' }),
 );
 
 it('takes a city', () => {
   expect(parseCommand('morning brief for New Delhi')).toEqual({ action: 'brief', text: 'New Delhi' });
   expect(parseCommand('give me the morning brief in São Paulo')).toEqual({ action: 'brief', text: 'São Paulo' });
+  expect(parseCommand('resumen de la mañana para Lima')).toEqual({ action: 'brief', text: 'Lima' });
 });
 
 it.each(['brief me on the history of Rome', 'write a morning brief for my team', 'morning brief in two sentences', 'morning brief in Hindi', 'what is a brief', 'good morning'])('leaves "%s" to the AI', (text) => expect(parseCommand(text)).toBeNull());
@@ -58,44 +59,44 @@ it('lets a linked PC give its own brief, with mail and calendar', () => {
 
 it('says the day, the weather and three headlines, without the papers’ names', async () => {
   expect(await brief()).toBe(
-    'Good morning. It’s Monday, 28 December. In Pune it’s 18 degrees and clear. Today: partly cloudy, 14 to 30 degrees. In the news: Metro line opens. Rain ends early! Team wins final.',
+    'Buenos días. Hoy es lunes, 28 de diciembre. En Pune hace 18 grados y está despejado. Hoy: parcialmente nublado, de 14 a 30 grados. En las noticias: Metro line opens. Rain ends early! Team wins final.',
   );
 });
 
 it('greets by the clock', async () => {
   vi.setSystemTime(new Date(2026, 11, 28, 13, 0));
-  expect(await brief()).toMatch(/^Good afternoon\./);
+  expect(await brief()).toMatch(/^Buenas tardes\./);
   vi.setSystemTime(new Date(2026, 11, 28, 20, 0));
-  expect(await brief()).toMatch(/^Good evening\./);
+  expect(await brief()).toMatch(/^Buenas noches\./);
 });
 
 it('mentions rain and the battery only when they matter', async () => {
-  expect(await brief()).not.toMatch(/rain,|battery/i);
+  expect(await brief()).not.toMatch(/lluvia,|battery/i);
   [rain, phone.battery] = [70, 15];
-  expect(await brief()).toMatch(/70 percent chance of rain, so take an umbrella\..*Your battery is at 15 percent\./);
+  expect(await brief()).toMatch(/70 por ciento de probabilidad de lluvia, lleva paraguas\..*Your battery is at 15 percent\./);
 });
 
 it('keeps the city you name for the next time', async () => {
   kept.clear();
-  expect(await brief()).toContain('For the weather, say “morning brief for” and your city once.');
-  expect(await brief('morning brief for Pune')).toContain('In Pune it’s 18 degrees');
-  expect(await brief()).toContain('In Pune it’s 18 degrees');
+  expect(await brief()).toContain('Para el clima, di “resumen de la mañana para” y tu ciudad una vez.');
+  expect(await brief('morning brief for Pune')).toContain('En Pune hace 18 grados');
+  expect(await brief()).toContain('En Pune hace 18 grados');
 });
 
 it('does not keep a city that does not exist', async () => {
   places = undefined;
-  expect(await brief('morning brief for Xyzzy')).toContain('I found no place called Xyzzy.');
+  expect(await brief('morning brief for Xyzzy')).toContain('No encontré ningún lugar llamado Xyzzy.');
   expect(kept.get('ultron.phone.city')).toBe('Pune');
 });
 
 it('still gives what it could get', async () => {
   phone.news = null;
-  expect(await brief()).toMatch(/In Pune it’s 18 degrees.*I couldn’t get the news\.$/);
+  expect(await brief()).toMatch(/En Pune hace 18 grados.*No pude consultar las noticias\.$/);
   online = false;
-  expect(await brief()).toBe('Good morning. It’s Monday, 28 December. I couldn’t reach the internet for the weather and the news.');
+  expect(await brief()).toBe('Buenos días. Hoy es lunes, 28 de diciembre. No pude conectarme a internet para consultar el clima y las noticias.');
 });
 
 it('is a step in a routine, with the app opened last', async () => {
-  expect(await routineCommand('when I wake up, open Spotify, volume 30 and morning brief')).toBe('Saved. “good morning” will do this: volume 30, morning brief and open Spotify.');
-  expect(await routineCommand('Good morning, Ultron')).toMatch(/^volume\. Good morning\. It’s Monday.*open\.$/);
+  expect(await routineCommand('when I wake up, open Spotify, volume 30 and morning brief')).toBe('Guardada. “good morning” hará esto: volume 30, morning brief y open Spotify.');
+  expect(await routineCommand('Good morning, Ultron')).toMatch(/^volume\. Buenos días\. Hoy es lunes.*open\.$/);
 });

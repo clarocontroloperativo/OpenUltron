@@ -8,8 +8,14 @@ import { useDialogFocus } from '../lib/useDialogFocus';
 const UPI = 'openultron@ybl';
 const USDT = '0x0FCC9898c5b9a3AC2961a05bAcd983405F3Bc584';
 export const WAYS = {
-  upi: { treats: ['chai', 'coffee', 'dinner'], id: UPI, idName: 'UPI ID', other: 'Outside India? Tip with crypto', qr: '/support/upi.png', alt: 'UPI QR code' },
-  usdt: { treats: ['coffee', 'tea', 'dinner'], id: USDT, idName: 'address', other: 'In India? Tip with UPI', qr: '/support/usdt-erc20.png', alt: 'QR code for the USDT (ERC-20) address' },
+  upi: { treats: ['chai', 'coffee', 'dinner'], id: UPI, idName: 'ID de UPI', other: '¿Fuera de India? Apoya con cripto', qr: '/support/upi.png', alt: 'Código QR de UPI' },
+  usdt: { treats: ['coffee', 'tea', 'dinner'], id: USDT, idName: 'dirección', other: '¿En India? Apoya con UPI', qr: '/support/usdt-erc20.png', alt: 'Código QR de la dirección USDT (ERC-20)' },
+};
+const TREAT_LABELS: Record<string, string> = {
+  chai: 'un chai',
+  tea: 'un té',
+  coffee: 'un café',
+  dinner: 'una cena',
 };
 const inIndia = () => /^Asia\/(Kolkata|Calcutta)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone);
 
@@ -63,8 +69,8 @@ export function SupportBill({ title, onClose, foot, children }: { title?: string
   const treat = way.treats[turn % way.treats.length];
   return (
     <div className="jv-scrim jv-tour-scrim" onClick={onClose}>
-      <section ref={dialog} tabIndex={-1} className={`jv-panel jv-bill ${foot ? 'jv-bill-footed' : ''}`} role="dialog" aria-modal="true" aria-label="Support Ultron" onClick={(e) => e.stopPropagation()}>
-        <button className="jv-icon jv-bill-x" onClick={onClose} aria-label="Close" autoFocus>
+      <section ref={dialog} tabIndex={-1} className={`jv-panel jv-bill ${foot ? 'jv-bill-footed' : ''}`} role="dialog" aria-modal="true" aria-label="Apoyar a Ultron" onClick={(e) => e.stopPropagation()}>
+        <button className="jv-icon jv-bill-x" onClick={onClose} aria-label="Cerrar" autoFocus>
           <X size={18} />
         </button>
         <div className="jv-bill-ask">
@@ -73,11 +79,11 @@ export function SupportBill({ title, onClose, foot, children }: { title?: string
             <svg key={treat} viewBox="0 0 100 96" aria-hidden="true">
               {PICTURES[treat]}
             </svg>
-            <h2 aria-label={`Buy me a ${way.treats[0]}`}>
-              Buy me a <b key={treat}>{treat}</b>
+            <h2 aria-label={`Invítame ${TREAT_LABELS[way.treats[0]] ?? way.treats[0]}`}>
+              Invítame <b key={treat}>{TREAT_LABELS[treat] ?? treat}</b>
             </h2>
           </div>
-          <p>Ultron is free, and one person builds it. If it made your day easier, treat me to one.</p>
+          <p>Ultron es gratuito y lo desarrolla una sola persona. Si te hizo el día más fácil, invítale algo.</p>
           <div className="jv-pay">
             <img src={way.qr} alt={way.alt} />
             <div>
@@ -85,18 +91,18 @@ export function SupportBill({ title, onClose, foot, children }: { title?: string
               <p role="status">
                 {said ||
                   (by === 'usdt'
-                    ? 'Send USDT on the Ethereum (ERC-20) network.'
+                    ? 'Envía USDT por la red Ethereum (ERC-20).'
                     : onPhone()
-                      ? 'Save the QR code, then pick it from the gallery in your UPI app.'
-                      : 'Scan with any UPI app.')}
+                      ? 'Guarda el código QR y selecciónalo desde la galería en tu app de UPI.'
+                      : 'Escanea con cualquier app de UPI.')}
               </p>
               {by === 'upi' && onNativePhone() && (
-                <button className="jv-reset jv-go" onClick={() => void saveQr().then(() => setSaid('Saved to your gallery. Pick it in your UPI app.')).catch((e) => setSaid(errorText(e)))}>
-                  Download QR
+                <button className="jv-reset jv-go" onClick={() => void saveQr().then(() => setSaid('Guardado en tu galería. Selecciónalo en tu app de UPI.')).catch((e) => setSaid(errorText(e)))}>
+                  Descargar QR
                 </button>
               )}
-              <button className="jv-reset" onClick={() => void navigator.clipboard.writeText(way.id).then(() => setSaid(`Copied: ${way.id}`)).catch(() => setSaid(way.id))}>
-                Copy {way.idName}
+              <button className="jv-reset" onClick={() => void navigator.clipboard.writeText(way.id).then(() => setSaid(`Copiado: ${way.id}`)).catch(() => setSaid(way.id))}>
+                Copiar {way.idName}
               </button>
               <button className="jv-later" onClick={() => (setBy(by === 'upi' ? 'usdt' : 'upi'), setSaid(''))}>
                 {way.other}
@@ -106,7 +112,7 @@ export function SupportBill({ title, onClose, foot, children }: { title?: string
           <div className="jv-bill-free">
             {children}
             <button className="jv-reset" onClick={onClose}>
-              Not this time
+              Ahora no
             </button>
           </div>
         </div>

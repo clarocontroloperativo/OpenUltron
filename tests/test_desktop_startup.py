@@ -193,7 +193,7 @@ def test_boot_goes_online_when_the_server_is_up(boot):
     app = boot["app"]
     assert app.states == ["starting", "idle"] and app.notes == []
     assert boot["started_threads"] == ["ultron-events", "ultron-ears"]
-    assert app.spoken == ["Ultron online."]
+    assert app.spoken == ["Ultron en línea."]
 
 
 def test_boot_goes_online_and_says_what_is_missing(boot):
@@ -211,7 +211,7 @@ def test_boot_without_a_server_stays_in_the_tray_and_says_why(boot, caplog):
         boot["run"]()
     app = boot["app"]
     assert app.states == ["starting", "failed"]
-    assert app.notes == ["The Ultron server didn't start. Details are in desktop.log."]
+    assert app.notes == ["The Ultron server didn't start. Revisa desktop.log para más detalles."]
     assert boot["started_threads"] == [] and app.spoken == []  # not listening
     assert "Ultron isn't running: The Ultron server didn't start" in caplog.text
 
@@ -221,7 +221,7 @@ def test_boot_survives_an_error_while_starting_services(boot):
     boot["run"]()
     assert boot["app"].states[-1] == "failed"
     assert boot["app"].notes == [
-        "Ultron couldn't start its services. Details are in desktop.log."
+        "Ultron no pudo iniciar sus servicios. Revisa desktop.log para más detalles."
     ]
 
 
@@ -229,7 +229,7 @@ def test_boot_without_a_server_or_a_reason(boot):
     boot["server_up"] = False
     boot["run"]()
     assert boot["app"].notes == [
-        "The Ultron server isn't running. Details are in desktop.log."
+        "El servidor de Ultron no está activo. Revisa desktop.log para más detalles."
     ]
 
 

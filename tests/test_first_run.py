@@ -129,7 +129,7 @@ def test_rerun_keeps_current_values_on_enter(home):
     values, ask = run("", "", "", *OLLAMA_OK, "n", "", first_time=False)
     assert values["ULTRON_PROVIDER"] == "gemini"
     assert values["GEMINI_API_KEY"] == "g" * 20
-    assert any("Enter keeps ...gggg" in q for q in ask.asked)
+    assert any("Enter mantiene ...gggg" in q for q in ask.asked)
 
 
 def test_extras():
@@ -168,7 +168,7 @@ def test_existing_file_is_left_alone(home):
 
 
 def test_mask_never_shows_a_short_secret():
-    assert first_run.mask("") == "(not set)"
+    assert first_run.mask("") == "(sin configurar)"
     assert first_run.mask("short") == "********"
     assert first_run.mask("fifteen-letters") == "********"
 
@@ -494,7 +494,7 @@ def test_pull_skips_blank_lines_and_reports_a_failed_download(monkeypatch):
     )
     said = []
     assert first_run.pull(DEFAULT, "qwen3.5:2b", said.append) is False
-    assert said[-1].startswith("  [X] The download failed:")
+    assert said[-1].startswith("  [X] Falló la descarga:")
 
 
 def test_omniroute_installed_by_npm_or_on_path(home, monkeypatch):
@@ -519,7 +519,7 @@ def test_a_dash_clears_a_saved_value(home):
 def test_a_number_out_of_range_is_asked_again():
     values, ask = run("99", "1", "", "", *OLLAMA_OK, "n", "")
     assert values["ULTRON_PROVIDER"] == "nvidia"
-    assert sum(q.startswith("Choose 1-10") for q in ask.asked) == 2
+    assert sum(q.startswith("Elige 1-10") for q in ask.asked) == 2
 
 
 def test_a_key_that_cant_be_checked_is_saved_anyway(monkeypatch):
@@ -556,7 +556,7 @@ def test_model_picker_asks_again_after_a_wrong_answer(monkeypatch):
     monkeypatch.setattr(first_run, "ollama_list", ollama({DEFAULT: [QWEN, CODER]}))
     values, ask = run("10", "", "7", "two words", "qwen2.5-coder:7b", "-", "n", "")
     assert values["OMNIROUTE_LOCAL_FALLBACK"] == "qwen2.5-coder:7b"
-    assert sum(q.startswith("Choose [") for q in ask.asked) == 4
+    assert sum(q.startswith("Elige [") for q in ask.asked) == 4
 
 
 def test_failed_download_lets_the_user_pick_again(monkeypatch):
@@ -585,7 +585,7 @@ def test_setup_answers_are_saved(home, monkeypatch):
     said = []
     path = first_run.ensure(interactive=True, say=said.append)
     assert first_run.read_keys(path)["ULTRON_PROVIDER"] == "gemini"
-    assert said == [f"[OK] Saved {path}"]
+    assert said == [f"[OK] Guardado {path}"]
 
 
 @pytest.mark.parametrize(

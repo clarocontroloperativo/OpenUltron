@@ -38,21 +38,21 @@ export class ErrorBoundary extends Component<Props, State> {
               <AlertTriangle size={24} />
             </div>
             <h2 className="text-lg font-semibold mb-2" style={{ color: 'var(--color-text)' }}>
-              Something went wrong
+              Algo salió mal
             </h2>
             {this.state.error ? (
               <ErrorReportPanel
                 report={{
-                  message: 'The Ultron window hit an unexpected error.',
+                  message: 'La ventana de Ultron encontró un error inesperado.',
                   error: `${this.state.error.name}: ${this.state.error.message}${
                     this.state.error.stack ? `\n${this.state.error.stack}` : ''
                   }`,
-                  steps: ['Reload the window (Try again)', 'uv run ultron doctor'],
+                  steps: ['Recargar la ventana (Reintentar)', 'uv run ultron doctor'],
                 }}
               />
             ) : (
               <p className="text-sm mb-4" style={{ color: 'var(--color-text-secondary)' }}>
-                An unexpected error occurred.
+                Ocurrió un error inesperado.
               </p>
             )}
             <button
@@ -61,7 +61,7 @@ export class ErrorBoundary extends Component<Props, State> {
               style={{ background: 'var(--color-accent)', color: 'var(--color-on-accent)' }}
             >
               <RotateCcw size={14} />
-              Try again
+              Reintentar
             </button>
           </div>
         </div>

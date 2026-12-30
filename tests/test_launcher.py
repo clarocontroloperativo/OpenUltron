@@ -34,7 +34,7 @@ def texts(checks):
 
 def test_provider_without_its_key_warns():
     found = launcher.check_ai({"ULTRON_PROVIDER": "nvidia"})
-    assert (False, "NVIDIA_API_KEY is empty: cloud answers will fail") in texts(found)
+    assert (False, "NVIDIA_API_KEY está vacío: las respuestas en la nube fallarán") in texts(found)
 
 
 def test_provider_with_its_key_is_fine():
@@ -49,7 +49,7 @@ def test_unknown_provider_warns():
 def test_no_provider_and_no_omniroute_means_local_only(monkeypatch):
     monkeypatch.setattr(first_run, "omniroute_installed", lambda: False)
     (check,) = launcher.check_ai({})
-    assert not check.ok and "local model only" in check.text
+    assert not check.ok and "solo modelo local" in check.text
 
 
 @pytest.fixture
@@ -69,8 +69,8 @@ def test_missing_local_model_says_how_to_get_it(ollama):
     ollama["http://localhost:11434"] = ["other:latest"]
     checks = launcher.check_local({})
     assert texts(checks) == [
-        (True, "Ollama at http://localhost:11434"),
-        (False, "Local model qwen3.5:2b isn't in this Ollama"),
+        (True, "Ollama en http://localhost:11434"),
+        (False, "Modelo local qwen3.5:2b no está en este Ollama"),
     ]
     assert checks[1].fix.endswith("ollama pull qwen3.5:2b")
 
@@ -83,23 +83,23 @@ def test_saved_ollama_and_models_are_checked(ollama):
         "ULTRON_VISION_MODEL": "qwen3.5:2b",
     }
     assert texts(launcher.check_local(keys)) == [
-        (True, "Ollama at http://192.168.1.20:11434"),
-        (True, "Local model: coder:7b"),
-        (True, "Screen-reading model: qwen3.5:2b"),
+        (True, "Ollama en http://192.168.1.20:11434"),
+        (True, "Modelo local: coder:7b"),
+        (True, "Modelo de pantalla: qwen3.5:2b"),
     ]
 
 
 def test_missing_screen_reader_is_reported(ollama):
     ollama["http://localhost:11434"] = ["coder:7b"]
     keys = {"OMNIROUTE_LOCAL_FALLBACK": "coder:7b"}
-    assert (False, "Screen-reading model qwen3.5:2b isn't in this Ollama") in texts(
+    assert (False, "Modelo de pantalla qwen3.5:2b no está en este Ollama") in texts(
         launcher.check_local(keys)
     )
 
 
 def test_no_ollama_is_reported(ollama):
     (check,) = launcher.check_local({})
-    assert not check.ok and "No Ollama at http://localhost:11434" in check.text
+    assert not check.ok and "Sin Ollama en http://localhost:11434" in check.text
 
 
 def test_ollamas_own_host_form_in_windows_is_fine(ollama, monkeypatch):
@@ -164,20 +164,20 @@ def test_say_prints_a_line(capsys):
 
 def test_custom_provider_without_its_address_warns():
     found = launcher.check_ai({"ULTRON_PROVIDER": "custom", "ULTRON_API_KEY": "k"})
-    assert (False, "ULTRON_API_BASE is empty for 'custom'") in texts(found)
+    assert (False, "ULTRON_API_BASE está vacío para 'custom'") in texts(found)
 
 
 def test_installed_omniroute_is_the_ai_without_a_provider(monkeypatch):
     monkeypatch.setattr(first_run, "omniroute_installed", lambda: True)
-    assert texts(launcher.check_ai({})) == [(True, "AI: OmniRoute (model router)")]
+    assert texts(launcher.check_ai({})) == [(True, "IA: OmniRoute (enrutador de modelos)")]
 
 
 def test_install_check_finds_missing_packages_and_node(tmp_path, monkeypatch):
     monkeypatch.setattr(launcher, "ROOT", tmp_path)
     monkeypatch.setattr(launcher.shutil, "which", lambda name: None)
     found = texts(launcher.check_install())
-    assert (False, "The Ultron window's packages aren't installed") in found
-    assert (False, "Node.js isn't on PATH: the Ultron window can't open") in found
+    assert (False, "Los paquetes de la ventana de Ultron no están instalados") in found
+    assert (False, "Node.js no está en PATH: la ventana de Ultron no puede abrirse") in found
 
 
 def test_install_check_is_quiet_when_all_is_there(tmp_path, monkeypatch):
@@ -193,7 +193,7 @@ def test_report_shows_each_check_and_its_fix(monkeypatch):
     launcher.report(
         [launcher.Check(True, "fine"), launcher.Check(False, "bad", "do x")]
     )
-    assert printed_lines == ["  [OK] fine", "  [!] bad", "       Fix: do x"]
+    assert printed_lines == ["  [OK] fine", "  [!] bad", "       Solución: do x"]
 
 
 # -- a copy already running ---------------------------------------------------------
@@ -455,12 +455,12 @@ def test_follow_shows_progress_ports_and_warnings(tmp_path, monkeypatch, printed
     assert launcher.follow(Proc(), log, 0) is True
     assert asked_ports == [8001]
     assert printed == [
-        "  Ports taken by another app: using 8001 and 5174",
-        "  Starting the Ultron server...",
+        "  Puertos ocupados por otra app: usando 8001 y 5174",
+        "  Iniciando el servidor de Ultron...",
         "  [!] OmniRoute didn't start",
         "  [X] Something else went wrong",
-        "  Microphone ready.",
-        "  The Ultron server is up.",
+        "  Micrófono listo.",
+        "  El servidor de Ultron está activo.",
     ]
 
 
@@ -469,7 +469,7 @@ def test_follow_waits_for_the_mic_only_so_long(tmp_path, monkeypatch, clock, pri
     log.write_text("")
     monkeypatch.setattr(launcher, "server_up", lambda port=8000: True)
     assert launcher.follow(Proc(), log, 0) is True
-    assert printed[-1].startswith("  [!] The microphone is still loading")
+    assert printed[-1].startswith("  [!] El micrófono sigue cargando")
 
 
 def test_follow_gives_up_after_the_start_timeout(tmp_path, monkeypatch, clock, printed):
@@ -477,14 +477,14 @@ def test_follow_gives_up_after_the_start_timeout(tmp_path, monkeypatch, clock, p
     log.write_text("")
     monkeypatch.setattr(launcher, "server_up", lambda port=8000: False)
     assert launcher.follow(Proc(), log, 0) is False
-    assert printed[-1] == "  [X] Ultron didn't come up within 4 minutes."
+    assert printed[-1] == "  [X] Ultron no inició en 4 minutos."
 
 
 def test_show_log_tail_prints_the_last_15_lines(tmp_path, printed):
     log = tmp_path / "desktop.log"
     log.write_text("".join(f"line {n}\n" for n in range(20)))
     launcher.show_log_tail(log, 0)
-    assert printed[:2] == ["", f"Last lines of {log}:"]
+    assert printed[:2] == ["", f"Últimas líneas de {log}:"]
     assert printed[2:] == [f"  line {n}" for n in range(5, 20)]
 
 
@@ -556,7 +556,7 @@ def start(monkeypatch, tmp_path):
 def test_main_starts_ultron(start, printed):
     assert launcher.main([]) == 0
     assert start["app_starts"] == 1
-    assert printed[-2].startswith("[OK] Ultron is running")
+    assert printed[-2].startswith("[OK] Ultron está funcionando")
 
 
 def test_main_with_no_start_only_checks(start):
@@ -570,7 +570,7 @@ def test_main_reports_a_settings_file_it_cant_write(start, monkeypatch, printed)
 
     monkeypatch.setattr(first_run, "ensure", failing_ensure)
     assert launcher.main([]) == 1
-    assert printed[-1] == "[X] Couldn't write the settings file: denied"
+    assert printed[-1] == "[X] No se pudo guardar el archivo de configuración: denied"
 
 
 def test_main_opens_the_window_of_a_running_copy(start):
@@ -589,7 +589,7 @@ def test_a_stuck_copy_is_kept_when_the_user_just_presses_enter(start, printed):
     start.update(running=[FakeProcess(1, ["x"])], answers=[""])
     assert launcher.main([]) == 1
     assert start["stopped"] == [] and start["app_starts"] == 0
-    assert "Quit it from the tray icon" in printed[-1]
+    assert "Ciérrala desde el icono de la bandeja" in printed[-1]
 
 
 def test_a_stuck_copy_is_kept_without_a_console(start, monkeypatch):
@@ -603,7 +603,7 @@ def test_a_stuck_copy_is_stopped_when_the_user_says_yes(start, printed):
     start.update(running=[stuck], answers=["y"])
     assert launcher.main([]) == 0
     assert start["stopped"] == [stuck] and start["app_starts"] == 1
-    assert "  Stopped." in printed
+    assert "  Detenida." in printed
 
 
 def test_a_copy_that_wont_stop_is_reported(start, printed):
@@ -611,20 +611,20 @@ def test_a_copy_that_wont_stop_is_reported(start, printed):
         running=[FakeProcess(1, ["x"])], answers=["y"], still_running_after_stop=True
     )
     assert launcher.main([]) == 1
-    assert printed[-1].startswith("[X] It didn't stop.")
+    assert printed[-1].startswith("[X] No se detuvo.")
 
 
 def test_main_reports_an_app_that_cant_start(start, printed):
     start["start_error"] = OSError("no pythonw")
     assert launcher.main([]) == 1
-    assert printed[-1] == "[X] Couldn't start Ultron: no pythonw"
+    assert printed[-1] == "[X] No se pudo iniciar Ultron: no pythonw"
 
 
 def test_main_reports_a_failed_start_with_the_log(start, tmp_path, printed):
     (tmp_path / "desktop.log").write_text("")
     start["follow_result"] = False
     assert launcher.main([]) == 1
-    assert "Ultron didn't start." in printed[-2]
+    assert "Ultron no inició." in printed[-2]
 
 
 def test_start_ultron_cmd_runs_the_module(monkeypatch, tmp_path):
@@ -893,7 +893,7 @@ def test_the_known_folder_path_is_what_windows_reports(monkeypatch, tmp_path):
 def test_a_missing_install_is_reported_not_guessed(profile, written, tmp_path):
     (tmp_path / launcher.TARGET_NAME).unlink()
 
-    with pytest.raises(OSError, match="isn't installed"):
+    with pytest.raises(OSError, match="no está instalado"):
         launcher.install_shortcuts()
     assert written["links"] == []
 

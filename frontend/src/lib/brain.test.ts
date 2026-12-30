@@ -147,7 +147,7 @@ it('Gemma gets the rules, the last lines of the talk, and the picture', () => {
 it('Google is asked directly, with a thinking level it accepts', () => {
   const [r] = routes({ ...link, google: GO }, {}, ask, 'data:image/jpeg;base64,x', false, { max_tokens: 300 });
   expect(r).toMatchObject({ name: 'Google', key: GO, body: { reasoning_effort: 'low', max_tokens: 2000 } });
-  expect(why('Google', new Error('400'))).toMatch(/didn’t accept the key/);
+  expect(why('Google', new Error('400'))).toMatch(/no aceptó la clave/);
 });
 
 it('a paid AI never answers unless you switched that one on', () => {
@@ -158,7 +158,7 @@ it('a paid AI never answers unless you switched that one on', () => {
   expect(got({ paid: 'claude' })).toEqual(['Claude', 'NVIDIA', 'OpenRouter', 'Gemma']);
   expect(got({ paid: 'other' })).toEqual(['Your AI', 'NVIDIA', 'OpenRouter', 'Gemma']);
   expect(got({ off: ['nvidia'] })).toEqual(['OpenRouter', 'Gemma']);
-  expect(why('OpenAI', new Error('429'))).toMatch(/enough credits/);
+  expect(why('OpenAI', new Error('429'))).toMatch(/créditos suficientes/);
 });
 
 it('Claude and OpenAI never get the temperature they refuse, not even as the PC’s own choice', () => {
@@ -189,12 +189,12 @@ it('loads Gemma early only when it will be the one to answer', async () => {
 });
 
 it('says what to do when it fails', async () => {
-  expect(why('NVIDIA', new Error('401'))).toMatch(/didn’t accept the key/);
-  expect(why('NVIDIA', new Error('429'))).toMatch(/limit is used up/);
+  expect(why('NVIDIA', new Error('401'))).toMatch(/no aceptó la clave/);
+  expect(why('NVIDIA', new Error('429'))).toMatch(/límite.*agotó/);
   expect(why('NVIDIA', new Error('UnknownHostException'))).toMatch(/internet/);
   expect(() => sseText('data: {"error":{"message":"overloaded"}}')).toThrow('overloaded');
   native.reply = (c) => { if (c.endsWith('|cloud')) throw '403'; };
-  expect(await tryKey(link, 'nvidia', NV)).toMatch(/didn’t accept/);
+  expect(await tryKey(link, 'nvidia', NV)).toMatch(/no aceptó/);
   native.reply = (c) => { if (c.endsWith('|cloud')) throw '429'; }; // busy, but the key is right
   expect(await tryKey(link, 'nvidia', NV)).toBe('');
 });

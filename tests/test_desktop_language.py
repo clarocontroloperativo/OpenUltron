@@ -8,12 +8,13 @@ ultron_desktop = pytest.importorskip("ultron.ultron_desktop")
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
-        (None, "en"),
-        ("", "en"),
-        ("   ", "en"),
+        (None, "es"),
+        ("", "es"),
+        ("   ", "es"),
         ("pt", "pt"),
         (" PT ", "pt"),
         ("es", "es"),
+        ("en", "en"),
     ],
 )
 def test_stt_language(monkeypatch, value, expected):
