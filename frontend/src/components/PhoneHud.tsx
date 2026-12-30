@@ -16,7 +16,7 @@ type Phase = 'idle' | 'listening' | 'thinking' | 'speaking';
 type Line = { role: 'user' | 'ultron' | 'system'; text: string };
 export type Sheet = 'chat' | 'activity' | 'pc';
 
-const IDEAS = ['Plan my day', 'What’s in the news today?', 'Explain something new to me'];
+const IDEAS = ['Planifica mi día', '¿Qué hay en las noticias hoy?', 'Explícame algo nuevo'];
 
 /** Android's back button closes the top layer (settings, sheet, camera) before leaving the app. */
 export function useBack(open: boolean, closeTop: () => void) {
@@ -31,10 +31,10 @@ export function useBack(open: boolean, closeTop: () => void) {
 
 function greeting(name: string) {
   const h = new Date().getHours();
-  return `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}${name ? `, ${name}` : ''}`;
+  return `${h < 12 ? 'Buenos días' : h < 18 ? 'Buenas tardes' : 'Buenas noches'}${name ? `, ${name}` : ''}`;
 }
 
-const TEACH = 'Let me teach you to ';
+const TEACH = 'Déjame enseñarte a ';
 
 /** What you taught Ultron, with every step it will do. Nothing to show: nothing on the screen. */
 /** Can Pilot run on this phone: too old, not allowed yet, or ready. */
@@ -47,14 +47,14 @@ function Lessons({ onRun }: { onRun: (name: string) => void }) {
   if (!list.length) return null;
   return (
     <div className="ph-lessons">
-      <h3>Tasks you taught me</h3>
+      <h3>Tareas que me enseñaste</h3>
       {list.map((l) => (
         <details key={l.name}>
           <summary>{l.name}</summary>
           <ol>{l.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
           <div className="ph-give">
-            <button onClick={() => onRun(l.name)}><Play size={16} aria-hidden /> Do it</button>
-            <button onClick={() => window.confirm(`Forget “${l.name}”?`) && void unlearn(l.name).then(load)}><Trash2 size={16} aria-hidden /> Forget</button>
+            <button onClick={() => onRun(l.name)}><Play size={16} aria-hidden /> Hacerlo</button>
+            <button onClick={() => window.confirm(`¿Olvidar “${l.name}”?`) && void unlearn(l.name).then(load)}><Trash2 size={16} aria-hidden /> Olvidar</button>
           </div>
         </details>
       ))}
@@ -72,23 +72,23 @@ export function ChatBar(p: {
   onDeleteChat: (id: string) => void;
 }) {
   const { open, list } = p.chats;
-  const title = list.find((c) => c.id === open)?.title || 'New chat';
+  const title = list.find((c) => c.id === open)?.title || 'Nuevo chat';
   const rename = () => {
-    const name = window.prompt('Name of this chat', title);
+    const name = window.prompt('Nombre de este chat', title);
     if (name?.trim()) p.onRenameChat(open, name);
   };
   const remove = () => {
-    const pc = open === MAIN && p.linked ? ' Your PC keeps its copy.' : '';
-    if (window.confirm(`Delete “${title}”? This can’t be undone.${pc}`)) p.onDeleteChat(open);
+    const pc = open === MAIN && p.linked ? ' Tu PC conserva su copia.' : '';
+    if (window.confirm(`¿Eliminar “${title}”? Esto no se puede deshacer.${pc}`)) p.onDeleteChat(open);
   };
   return (
     <div className="ph-chats">
-      <select value={open} onChange={(e) => p.onChat(e.target.value)} aria-label="Saved chats">
-        {list.map((c) => <option key={c.id} value={c.id}>{c.title || 'New chat'}</option>)}
+      <select value={open} onChange={(e) => p.onChat(e.target.value)} aria-label="Chats guardados">
+        {list.map((c) => <option key={c.id} value={c.id}>{c.title || 'Nuevo chat'}</option>)}
       </select>
-      <button className="ph-ico" onClick={rename} aria-label="Rename this chat"><Pencil size={20} /></button>
-      <button className="ph-ico" onClick={remove} aria-label="Delete this chat"><Trash2 size={20} /></button>
-      <button className="ph-ico" onClick={p.onNewChat} aria-label="New chat"><Plus size={22} /></button>
+      <button className="ph-ico" onClick={rename} aria-label="Renombrar este chat"><Pencil size={20} /></button>
+      <button className="ph-ico" onClick={remove} aria-label="Eliminar este chat"><Trash2 size={20} /></button>
+      <button className="ph-ico" onClick={p.onNewChat} aria-label="Nuevo chat"><Plus size={22} /></button>
     </div>
   );
 }
@@ -136,10 +136,10 @@ export function PhoneHud(p: Parameters<typeof ChatBar>[0] & {
   const waiting = phase === 'thinking' && !(last?.role === 'ultron' && last.text);
   const head = p.heard || (waiting ? asked : talked && reply ? reply : p.vision ? '' : greeting(p.callMe));
   const size = head.length < 70 ? 'l' : head.length < 190 ? 'm' : 's';
-  const state = { idle: 'Tap the core to talk', listening: 'Listening', thinking: p.local ? 'Thinking on this phone. The first answer takes the longest.' : 'Thinking', speaking: 'Speaking' }[phase];
+  const state = { idle: 'Toca el núcleo para hablar', listening: 'Escuchando', thinking: p.local ? 'Pensando en este teléfono. La primera respuesta tarda un poco más.' : 'Pensando', speaking: 'Hablando' }[phase];
   const busy = phase === 'thinking' || phase === 'speaking';
   const typed = !!p.draft.trim();
-  const note = last?.role === 'system' ? last.text : p.waking ? 'The humanoid is loading. It needs the internet for that.' : '';
+  const note = last?.role === 'system' ? last.text : p.waking ? 'El humanoide está cargando. Necesita internet para eso.' : '';
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -157,22 +157,22 @@ export function PhoneHud(p: Parameters<typeof ChatBar>[0] & {
       <header className="ph-top">
         <div className="ph-id">
           <b>ULTRON</b>
-          <span className={p.linked ? 'on' : ''}>{p.linked ? 'Linked to your PC' : native ? 'Standalone' : 'Not linked'}</span>
+          <span className={p.linked ? 'on' : ''}>{p.linked ? 'Vinculado a tu PC' : native ? 'Independiente' : 'Sin vincular'}</span>
         </div>
         {native && (
-          <button className="ph-ico" onClick={p.onLook} aria-label={p.look === 'orb' ? 'Show the humanoid' : 'Show the orb'}>
+          <button className="ph-ico" onClick={p.onLook} aria-label={p.look === 'orb' ? 'Mostrar el humanoide' : 'Mostrar el orbe'}>
             {p.look === 'orb' ? <PersonStanding size={22} /> : <Orbit size={22} />}
           </button>
         )}
-        <button className="ph-ico" onClick={() => p.onSheet('chat')} aria-label="Chat and activity">
+        <button className="ph-ico" onClick={() => p.onSheet('chat')} aria-label="Chat y actividad">
           <MessageSquareText size={22} />
         </button>
-        <button className={`ph-ico ${p.update ? 'ph-dot' : ''}`} onClick={p.onSettings} aria-label={p.update ? 'Settings, an update is ready' : 'Settings'}>
+        <button className={`ph-ico ${p.update ? 'ph-dot' : ''}`} onClick={p.onSettings} aria-label={p.update ? 'Ajustes, hay una actualización lista' : 'Ajustes'}>
           <Settings2 size={22} />
         </button>
       </header>
 
-      <button className="ph-core" onClick={p.onCore} aria-label={phase === 'idle' ? 'Start talking' : phase === 'listening' ? 'Stop listening' : 'Interrupt'}>
+      <button className="ph-core" onClick={p.onCore} aria-label={phase === 'idle' ? 'Empezar a hablar' : phase === 'listening' ? 'Dejar de escuchar' : 'Interrumpir'}>
         <svg viewBox="0 0 400 400" aria-hidden>
           <circle cx="200" cy="200" r="190" strokeWidth="6" strokeDasharray="1 8.95" />
           <circle cx="200" cy="200" r="176" strokeWidth="1.5" strokeDasharray="120 1000" className="arc" />
@@ -190,35 +190,35 @@ export function PhoneHud(p: Parameters<typeof ChatBar>[0] & {
 
       {p.confirm && !p.vision && (
         <div className="ph-confirm">
-          <button className="on" onClick={() => p.onAsk('Send it')}>Send it</button>
-          <button onClick={() => p.onAsk('Don’t send')}>Don’t send</button>
+          <button className="on" onClick={() => p.onAsk('Envíalo')}>Envíalo</button>
+          <button onClick={() => p.onAsk('No lo envíes')}>No lo envíes</button>
         </div>
       )}
 
       {!talked && !p.vision && (
         <div className="ph-ideas">
-          <button onClick={p.onVision}><Camera size={16} aria-hidden /> Ask about what you see</button>
-          {native && <button onClick={p.onPilot}><Crosshair size={16} aria-hidden /> Pilot: I use your phone for you</button>}
-          {native && <button onClick={() => (p.onDraft(TEACH), document.getElementById('ph-input')?.focus())}><GraduationCap size={16} aria-hidden /> Teach me a task</button>}
+          <button onClick={p.onVision}><Camera size={16} aria-hidden /> Pregunta sobre lo que ves</button>
+          {native && <button onClick={p.onPilot}><Crosshair size={16} aria-hidden /> Piloto: uso tu teléfono por ti</button>}
+          {native && <button onClick={() => (p.onDraft(TEACH), document.getElementById('ph-input')?.focus())}><GraduationCap size={16} aria-hidden /> Enséñame una tarea</button>}
           {IDEAS.map((i) => <button key={i} onClick={() => p.onAsk(i)}>{i}</button>)}
         </div>
       )}
 
       <form className={`ph-dock ph-dock-${phase}`} onSubmit={submit}>
-        <button type="button" className={`ph-ico ${p.vision ? 'on' : ''}`} onClick={p.onVision} aria-pressed={p.vision} aria-label={p.vision ? 'Close the camera' : 'Open the camera'}>
+        <button type="button" className={`ph-ico ${p.vision ? 'on' : ''}`} onClick={p.onVision} aria-pressed={p.vision} aria-label={p.vision ? 'Cerrar la cámara' : 'Abrir la cámara'}>
           <Camera size={22} />
         </button>
         {native && (
-          <button type="button" className={`ph-ico ${p.pilot ? 'on' : ''}`} onClick={p.onPilot} aria-pressed={p.pilot} aria-label={p.pilot ? 'Switch Pilot off' : 'Switch Pilot on'}>
+          <button type="button" className={`ph-ico ${p.pilot ? 'on' : ''}`} onClick={p.onPilot} aria-pressed={p.pilot} aria-label={p.pilot ? 'Desactivar Piloto' : 'Activar Piloto'}>
             <Crosshair size={22} />
           </button>
         )}
-        <label className="sr-only" htmlFor="ph-input">Message Ultron</label>
-        <input id="ph-input" value={p.draft} onChange={(e) => p.onDraft(e.target.value)} placeholder={p.pilot ? 'What should I do?' : p.vision ? 'Ask about this' : 'Ask Ultron'} autoComplete="off" enterKeyHint="send" />
+        <label className="sr-only" htmlFor="ph-input">Mensaje para Ultron</label>
+        <input id="ph-input" value={p.draft} onChange={(e) => p.onDraft(e.target.value)} placeholder={p.pilot ? '¿Qué debo hacer?' : p.vision ? 'Pregunta sobre esto' : 'Pregunta a Ultron'} autoComplete="off" enterKeyHint="send" />
         {typed ? (
-          <button type="submit" className="ph-go" aria-label="Send"><ArrowUp size={24} /></button>
+          <button type="submit" className="ph-go" aria-label="Enviar"><ArrowUp size={24} /></button>
         ) : (
-          <button type="button" className="ph-go" onClick={p.onCore} aria-label={busy ? 'Stop' : phase === 'listening' ? 'Stop listening' : 'Talk'}>
+          <button type="button" className="ph-go" onClick={p.onCore} aria-label={busy ? 'Detener' : phase === 'listening' ? 'Dejar de escuchar' : 'Hablar'}>
             {busy ? <Square size={18} fill="currentColor" /> : phase === 'listening' ? <span className="ph-bars" aria-hidden><i /><i /><i /><i /></span> : <Mic size={24} />}
           </button>
         )}
@@ -226,16 +226,16 @@ export function PhoneHud(p: Parameters<typeof ChatBar>[0] & {
 
       {p.sheet && (
         <div className="ph-scrim" onClick={() => p.onSheet(null)}>
-          <section className="ph-sheet" role="dialog" aria-label="Chat and activity" onClick={(e) => e.stopPropagation()}>
+          <section className="ph-sheet" role="dialog" aria-label="Chat y actividad" onClick={(e) => e.stopPropagation()}>
             <header>
               <div className="ph-tabs" role="tablist">
                 {(['chat', 'activity', 'pc'] as const).map((t) => (
                   <button key={t} role="tab" aria-selected={p.sheet === t} onClick={() => p.onSheet(t)}>
-                    {{ chat: 'Chat', activity: 'Activity', pc: 'My PC' }[t]}
+                    {{ chat: 'Chat', activity: 'Actividad', pc: 'Mi PC' }[t]}
                   </button>
                 ))}
               </div>
-              <button className="ph-ico" onClick={() => p.onSheet(null)} aria-label="Close"><X size={22} /></button>
+              <button className="ph-ico" onClick={() => p.onSheet(null)} aria-label="Cerrar"><X size={22} /></button>
             </header>
             {p.sheet === 'chat' && <ChatBar {...p} />}
             <div className="ph-body" ref={chatRef} role="tabpanel">
@@ -243,7 +243,7 @@ export function PhoneHud(p: Parameters<typeof ChatBar>[0] & {
                 (log.length ? (
                   log.map((l, i) => <p key={i} className={`ph-msg ph-${l.role}`}>{l.text || '···'}</p>)
                 ) : (
-                  <p className="ph-empty">Your chats with Ultron show up here.</p>
+                  <p className="ph-empty">Tus chats con Ultron aparecerán aquí.</p>
                 ))}
               {p.sheet === 'activity' && p.activity}
               {p.sheet === 'pc' && p.pc}
@@ -258,18 +258,18 @@ export function PhoneHud(p: Parameters<typeof ChatBar>[0] & {
 
 /** What the tip banner says under it when you tap Pilot, and its button. */
 export function PilotAbout({ state, onRun }: { state: PilotCard; onRun: (task: string) => void }) {
-  if (state === 'old') return <p>Pilot needs Android 11 or newer.</p>;
+  if (state === 'old') return <p>Piloto requiere Android 11 o superior.</p>;
   if (state === 'off')
     return (
       <div className="ph-about">
-        <p>To use Pilot, allow it once: in Android’s Accessibility settings, open <b>Ultron Pilot</b> and switch it on. Then come back here.</p>
-        <p>Already on, or does Android say it’s malfunctioning? Switch it off and on again.</p>
-        <p>Is it greyed out? Open Ultron’s App info in Android settings, tap the three dots, then “Allow restricted settings”.</p>
+        <p>Para usar Piloto, actívalo una vez: en Ajustes de accesibilidad de Android, abre <b>Ultron Pilot</b> y actívalo. Luego vuelve aquí.</p>
+        <p>¿Ya está activado o Android dice que no funciona correctamente? Desactívalo y vuelve a activarlo.</p>
+        <p>¿Aparece en gris? Abre Información de la app Ultron en los ajustes de Android, toca los tres puntos y elige “Permitir ajustes restringidos”.</p>
       </div>
     );
   return (
     <div className="ph-about">
-      <p>Pilot sends the words on your screen to the AI you chose. It asks before it sends, buys or deletes, never types passwords, and stays out of banking apps. Stop it with STOP.</p>
+      <p>Piloto envía el texto de tu pantalla a la IA que elegiste. Pregunta antes de enviar, comprar o eliminar, nunca escribe contraseñas y evita apps bancarias. Detenlo con STOP.</p>
       <Lessons onRun={onRun} />
     </div>
   );
@@ -277,9 +277,9 @@ export function PilotAbout({ state, onRun }: { state: PilotCard; onRun: (task: s
 export function PilotButton({ state, onStart }: { state: PilotCard; onStart: () => void }) {
   if (state === 'old') return null;
   return state === 'off' ? (
-    <button className="ph-start" onClick={() => void allowPilot()}>Open Android settings</button>
+    <button className="ph-start" onClick={() => void allowPilot()}>Abrir ajustes de Android</button>
   ) : (
-    <button className="ph-start" onClick={onStart}>Start Pilot</button>
+    <button className="ph-start" onClick={onStart}>Iniciar Piloto</button>
   );
 }
 

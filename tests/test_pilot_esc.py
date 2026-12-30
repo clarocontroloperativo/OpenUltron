@@ -34,7 +34,7 @@ def stopped_by(monkeypatch, looks: list[int]) -> str:
     ],
 )
 def test_two_presses_stop(monkeypatch, looks):
-    assert "Esc twice" in stopped_by(monkeypatch, looks)
+    assert "Esc dos veces" in stopped_by(monkeypatch, looks)
 
 
 @pytest.mark.parametrize(
@@ -62,7 +62,7 @@ def test_both_presses_while_ultron_was_too_busy_to_look(monkeypatch):
     stop = pm._Stop()
     time.sleep(0.7)
     stop.close()
-    assert "Esc twice" in stop.why
+    assert "Esc dos veces" in stop.why
 
 
 class _Keyboard:

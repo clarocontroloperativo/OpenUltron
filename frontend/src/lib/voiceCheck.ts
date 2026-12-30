@@ -47,10 +47,10 @@ export const checkNoAudio = (): Promise<Verdict> => checkOwnerPcm(new Int16Array
 /** What the window shows for an utterance it didn't act on. */
 export function ignoredNote(said: string, v: Verdict): string {
   return v.short
-    ? `Didn't act on “${said}”: too short to tell it's you. Say a bit more, like “yes, please, Ultron” or “no, cancel that”, or type it.`
-    : `Ignored “${said}” (not your voice).`;
+    ? `No ejecuté “${said}”: fue demasiado corto para confirmar que eres tú. Di algo más largo, como “sí, por favor, Ultron” o “no, cancela eso”, o escríbelo.`
+    : `Ignorado “${said}” (no es tu voz).`;
 }
 
 /** Is this system line one of ignoredNote's? The transcript hides other system lines. */
 export const isIgnoredNote = (text: string): boolean =>
-  text.startsWith('Didn\'t act on “') || text.endsWith('(not your voice).');
+  text.startsWith('No ejecuté “') || text.endsWith('(no es tu voz).') || text.startsWith('Didn\'t act on “') || text.endsWith('(not your voice).');

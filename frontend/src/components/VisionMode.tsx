@@ -26,8 +26,8 @@ export const visionFrame: { grab: () => string | null } = { grab: () => null };
 // The two gestures. A gesture counts once it is seen in 4 of the last 6 frames with
 // score >= 0.6 from a hand close to the camera, then held for `hold` ms.
 const GESTURES: Record<string, { action: VisionGesture; label: string; done: string; hold: number; whenBusy: boolean }> = {
-  Open_Palm: { action: 'stop', label: '✋ Hold to stop', done: 'Stopped', hold: 600, whenBusy: true },
-  Pointing_Up: { action: 'ask', label: '☝ Hold to ask', done: 'Looking…', hold: 900, whenBusy: false },
+  Open_Palm: { action: 'stop', label: '✋ Mantén para detener', done: 'Detenido', hold: 600, whenBusy: true },
+  Pointing_Up: { action: 'ask', label: '☝ Mantén para preguntar', done: 'Observando…', hold: 900, whenBusy: false },
 };
 const TIPS = [4, 8, 12, 16, 20];
 
@@ -84,7 +84,7 @@ export function VisionMode({
         if (dead) s.getTracks().forEach((t) => t.stop());
         else setStream((mine = s));
       })
-      .catch((e: Error) => setError(`Camera unavailable: ${e.message}`));
+      .catch((e: Error) => setError(`Cámara no disponible: ${e.message}`));
     return () => {
       dead = true;
       mine?.getTracks().forEach((t) => t.stop());
@@ -130,7 +130,7 @@ export function VisionMode({
         const st = w.document.createElement('style');
         st.textContent = PIP_CSS;
         w.document.head.append(st);
-        w.document.title = 'Ultron vision';
+        w.document.title = 'Visión de Ultron';
         w.addEventListener('pagehide', () => {
           setPip(null);
           setFloat('none');
@@ -363,7 +363,7 @@ export function VisionMode({
     };
   }, [track, stream]);
 
-  const trackLabel = !track ? 'Gestures off' : trackState === 'on' ? 'Gestures on' : trackState === 'failed' ? 'Gestures failed' : 'Gestures loading…';
+  const trackLabel = !track ? 'Gestos desactivados' : trackState === 'on' ? 'Gestos activados' : trackState === 'failed' ? 'Error en gestos' : 'Cargando gestos…';
 
   return (
     <>
@@ -373,7 +373,7 @@ export function VisionMode({
         style={float === 'page' ? { left: pos.x, top: pos.y } : undefined}
         onPointerDown={drag}
         role="region"
-        aria-label="Vision mode camera"
+        aria-label="Cámara del modo visión"
       >
         <video
           ref={(v) => {
@@ -386,41 +386,41 @@ export function VisionMode({
         />
         <canvas ref={canvasRef} className="jv-vis-marks" aria-hidden />
         <div className="jv-vis-badge">
-          <span /> VISION · {stream ? 'camera on' : error ? 'no camera' : 'starting camera'}
+          <span /> VISIÓN · {stream ? 'cámara activa' : error ? 'sin cámara' : 'iniciando cámara'}
         </div>
         <div className="jv-vis-bar">
           {float === 'none' ? (
-            <button onClick={() => void mini()} title="Float the camera over other apps while Ultron works">
+            <button onClick={() => void mini()} title="Flota la cámara sobre otras apps mientras Ultron trabaja">
               ⧉ Mini
             </button>
           ) : (
-            <button onClick={full}>⤢ Full screen</button>
+            <button onClick={full}>⤢ Pantalla completa</button>
           )}
           {float === 'none' && (
-            <button onClick={() => setTrack((t) => !t)} aria-pressed={track} title="Hand gestures and object labels">
+            <button onClick={() => setTrack((t) => !t)} aria-pressed={track} title="Gestos de mano y etiquetas de objetos">
               {trackLabel}
             </button>
           )}
-          <button onClick={onExit}>✕ Exit vision</button>
+          <button onClick={onExit}>✕ Salir de visión</button>
         </div>
         {float === 'none' && track && trackState === 'on' && (
           <div className="jv-vis-help" aria-hidden>
-            <span>✋ hold while I talk: stop</span>
-            <span>☝ hold: “what is this?”</span>
+            <span>✋ mantén mientras hablo: detener</span>
+            <span>☝ mantén: “¿qué es esto?”</span>
           </div>
         )}
         {error && <p className="jv-vis-err">{error}</p>}
       </div>
-      {track && <iframe ref={frameRef} src="/vision-tracker/index.html" sandbox="allow-scripts" title="Vision tracker" hidden />}
+      {track && <iframe ref={frameRef} src="/vision-tracker/index.html" sandbox="allow-scripts" title="Rastreador de visión" hidden />}
       {pip &&
         createPortal(
           <div className="pip">
             <video ref={attach} autoPlay muted playsInline />
             <div className="pip-badge">
-              <span /> ULTRON · VISION
+              <span /> ULTRON · VISIÓN
             </div>
             <div className="pip-bar">
-              <button onClick={full}>⤢ Back</button>
+              <button onClick={full}>⤢ Volver</button>
               <button onClick={onExit}>✕</button>
             </div>
           </div>,

@@ -15,10 +15,10 @@ ultron_desktop = pytest.importorskip("ultron.ultron_desktop")
 # "local" says who answers, not that nothing leaves: a vision question still posts its
 # frame to a cloud key when one is set.
 MODES = {
-    "local": "local (this PC answers)",
-    "hybrid": "hybrid (cloud, then local)",
-    "cloud": "cloud",
-    "none": "no brain (see desktop.log)",
+    "local": "local (responde esta PC)",
+    "hybrid": "híbrido (nube y luego local)",
+    "cloud": "nube",
+    "none": "sin cerebro (ver desktop.log)",
 }
 
 
@@ -93,7 +93,7 @@ def test_the_mode_is_read_from_the_server(app, monkeypatch):
 
     assert seen == [f"{ultron_desktop.API}/v1/ultron/brain"]
     assert app.mode == "local"
-    assert "this PC answers" in app.icon.title
+    assert "responde esta PC" in app.icon.title
 
 
 def test_an_unknown_mode_is_ignored(app, monkeypatch):
@@ -117,5 +117,5 @@ def test_a_mode_change_retitles_without_a_state_change(app, monkeypatch):
     app._retitle()
     app._read_mode()
 
-    assert app.icon.title.endswith("· cloud")
-    assert "Ultron: thinking" in app.icon.title
+    assert app.icon.title.endswith("· nube")
+    assert "Ultron: pensando" in app.icon.title

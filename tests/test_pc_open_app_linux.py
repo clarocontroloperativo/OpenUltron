@@ -50,7 +50,7 @@ def test_launches_the_installed_app(linux):
     add, launched = linux
     firefox = add("org.mozilla.firefox.desktop", "Firefox")
 
-    assert _open("Firefox") == "Opened Firefox."
+    assert _open("Firefox") == "Abierto Firefox."
     assert launched == [["gio", "launch", str(firefox)]]
 
 
@@ -78,7 +78,7 @@ def test_finds_apps_by_the_name_people_say(linux, said, opened):
     add("my-code.desktop", "My Code")
     add("notepadpp.desktop", "Notepad++")
 
-    assert _open(said) == f"Opened {opened}."
+    assert _open(said) == f"Abierto {opened}."
     assert len(launched) == 1
 
 
@@ -87,7 +87,7 @@ def test_does_not_open_something_else(linux, said):
     add, launched = linux
     add("keepass.desktop", "KeePass", "GenericName=Password Manager")
 
-    assert _open(said).startswith("I couldn't find an app called")
+    assert _open(said).startswith("No encontré una aplicación llamada")
     assert launched == []
 
 
@@ -133,7 +133,7 @@ def test_files_opens_the_default_file_manager(linux, monkeypatch):
     opened = []
     monkeypatch.setattr(pc_control, "open_path", opened.append)
 
-    assert _open("File Explorer") == "Opened File Explorer."
+    assert _open("File Explorer") == "Abierto File Explorer."
     assert opened == [str(Path.home())]
 
 

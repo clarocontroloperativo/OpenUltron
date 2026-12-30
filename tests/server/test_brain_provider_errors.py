@@ -149,9 +149,9 @@ def test_a_local_model_that_runs_out_of_time_counts_as_no_answer(cloud):
     sent = cloud([503, {"content": "Hi."}], local=slow)  # busy: asked again
     assert "Hi." in _ask() and len(sent) == 2
     cloud([429], local=slow)
-    assert "usage limit" in _ask()
+    assert "límite de uso" in _ask()
     cloud([httpx.ReadTimeout("timed out")], local=slow)
-    assert "can't reach my AI brain" in _ask()
+    assert "No puedo conectar con mi cerebro de IA" in _ask()
 
 
 @pytest.mark.parametrize("local", [httpx.ReadTimeout("x"), httpx.ConnectError("x")])
@@ -300,11 +300,11 @@ def test_omniroute_is_never_retried_here(cloud, key):
 @pytest.mark.parametrize(
     "replies, key, said",
     [
-        ([503] * 3, "k", "overloaded"),
-        ([429], "k", "usage limit"),
-        ([401], "k", "didn't accept the key"),
-        ([401], "", "key is missing"),
-        ([400], "k", "can't reach my AI brain"),
+        ([503] * 3, "k", "sobrecargado"),
+        ([429], "k", "límite de uso"),
+        ([401], "k", "no aceptó la clave"),
+        ([401], "", "Falta mi clave de IA"),
+        ([400], "k", "No puedo conectar con mi cerebro de IA"),
     ],
 )
 def test_without_a_brain_it_says_why(cloud, monkeypatch, replies, key, said):
@@ -317,7 +317,7 @@ def test_a_wrong_google_key_is_called_a_wrong_key(cloud, monkeypatch):
     """Google answers 400, not 401 (#355)."""
     monkeypatch.setenv("ULTRON_PROVIDER", "gemini")
     cloud([httpx.Response(400, text='{"message": "Please pass a valid API key"}')])
-    assert "gemini didn't accept the key" in _ask()
+    assert "gemini no aceptó la clave" in _ask()
 
 
 FLASH, LITE = next(iter(ultron_brain.SPARE_MODELS.items()))
@@ -371,13 +371,13 @@ def test_when_both_gemini_models_are_busy_the_rest_goes_on_as_before(gemini, clo
     asked = gemini([503, 503], local="Hello from here.")
     assert _ask() == "Hello from here." and asked == [FLASH, LITE]
     asked = gemini([503] * 4)
-    assert "gemini is overloaded" in _ask()
+    assert "gemini está sobrecargado" in _ask()
     assert asked == [FLASH, LITE, LITE, LITE] and cloud.slept == [1, 2]
 
 
 def test_a_wrong_gemini_key_is_not_tried_on_the_other_model(gemini):
     asked = gemini([401])
-    assert "didn't accept the key" in _ask() and asked == [FLASH]
+    assert "no aceptó la clave" in _ask() and asked == [FLASH]
 
 
 def test_the_non_streamed_brain_asks_geminis_lighter_model_too(gemini, monkeypatch):
@@ -430,7 +430,7 @@ def test_the_plain_reply_says_it_too_instead_of_a_bare_500(cloud, down):
 def test_a_cloud_error_is_not_hidden_by_a_missing_offline_model(cloud):
     cloud([401], local=404)
     said = _ask()
-    assert "didn't accept the key" in said and PULL not in said
+    assert "no aceptó la clave" in said and PULL not in said
 
 
 @closed_port
@@ -508,8 +508,8 @@ def test_omniroute_missing_or_empty_says_what_to_do(monkeypatch):
         "400", request=request, response=httpx.Response(400, request=request)
     )
     off = httpx.ConnectError("refused", request=request)
-    assert "no AI set up" in ultron_brain._why_no_brain(empty, {})
-    assert "isn't running" in ultron_brain._why_no_brain(off, {})
+    assert "aún no tiene una IA configurada" in ultron_brain._why_no_brain(empty, {})
+    assert "no está ejecutándose" in ultron_brain._why_no_brain(off, {})
     assert "--setup" in ultron_brain._why_no_brain(off, {})
 
     monkeypatch.setenv("ULTRON_PROVIDER", "nvidia")
@@ -520,8 +520,8 @@ def test_omniroute_missing_or_empty_says_what_to_do(monkeypatch):
 @pytest.mark.parametrize(
     ("exc", "why"),
     [
-        (httpx.ConnectError("x"), "Check your internet connection"),
-        (httpx.ReadTimeout("x"), "took too long"),
+        (httpx.ConnectError("x"), "Revisa tu conexión a internet"),
+        (httpx.ReadTimeout("x"), "Tardó demasiado en responder"),
         (
             httpx.HTTPStatusError(
                 "x",
@@ -535,4 +535,4 @@ def test_omniroute_missing_or_empty_says_what_to_do(monkeypatch):
 def test_the_message_says_why_the_provider_failed(monkeypatch, exc, why):
     monkeypatch.setenv("ULTRON_PROVIDER", "nvidia")  # (#342)
     said = ultron_brain._why_no_brain(exc, {"Authorization": "Bearer k"})
-    assert "can't reach my AI brain (nvidia)" in said and why in said
+    assert "No puedo conectar con mi cerebro de IA (nvidia)" in said and why in said

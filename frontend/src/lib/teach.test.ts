@@ -15,8 +15,8 @@ import { parseTask, runTask } from './teach';
 const known = ['send my report', 'open youtube and play lonely'];
 
 it('knows when you want to teach it', () => {
-  for (const s of ['Let me teach you to send my report', 'Ultron, I’ll show you how to send my report.', 'watch me send my report'])
-    expect(parseTask(s, [])).toEqual({ do: 'learn', name: 'send my report' });
+  for (const s of ['Let me teach you to send my report', 'Ultron, I’ll show you how to send my report.', 'watch me send my report', 'Déjame enseñarte a enviar mi reporte'])
+    expect(parseTask(s, [])).toEqual({ do: 'learn', name: s.includes('reporte') ? 'enviar mi reporte' : 'send my report' });
   for (const s of ['let me show you my dog', 'I want to teach you my voice', 'teach me French', 'watch this']) expect(parseTask(s, [])).toBeNull();
 });
 
@@ -29,10 +29,11 @@ it('repeats only the task you named', () => {
 
 it('lists and forgets', async () => {
   expect(parseTask('what have I taught you?', [])).toEqual({ do: 'list' });
+  expect(parseTask('qué te he enseñado', [])).toEqual({ do: 'list' });
   expect(parseTask('forget how to send my report', known)).toEqual({ do: 'unlearn', name: 'send my report' });
   const signal = new AbortController().signal;
-  expect(await runTask({ do: 'list' }, [], signal)).toMatch(/Nothing yet/);
-  expect(await runTask({ do: 'list' }, [{ name: 'send my report', steps: [] }], signal)).toBe('You taught me: send my report.');
+  expect(await runTask({ do: 'list' }, [], signal)).toMatch(/Aún nada/);
+  expect(await runTask({ do: 'list' }, [{ name: 'send my report', steps: [] }], signal)).toBe('Me enseñaste: send my report.');
 });
 
 it('hands the task to the phone, and STOP too', async () => {
@@ -43,5 +44,5 @@ it('hands the task to the phone, and STOP too', async () => {
   expect(await said).toBe('Done: send my report.');
   expect(native.calls).toEqual([['plugin:ultronpilot|replay', { name: 'send my report' }], ['plugin:ultronpilot|halt', undefined]]);
   native.fail = 'off';
-  expect(await runTask({ do: 'replay', name: 'x' }, [], new AbortController().signal)).toContain('switched off');
+  expect(await runTask({ do: 'replay', name: 'x' }, [], new AbortController().signal)).toContain('desactivado');
 });

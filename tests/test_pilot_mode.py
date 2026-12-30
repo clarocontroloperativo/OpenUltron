@@ -289,7 +289,7 @@ def test_click_limit_applies_across_replies_when_the_screen_is_unchanged(
     )
 
     assert list(p.run("t", "continue", run_tool)) == [
-        "I couldn't work out what to do next, so I stopped."
+        "No pude determinar qué hacer a continuación, así que me detuve."
     ]
     assert [call for call in calls if call[0] == "desktop_click"] == [
         ("desktop_click", {"name": "Next", "app": "Calculator"}),
@@ -487,7 +487,7 @@ def test_one_run_at_a_time_and_idle_switch_off(monkeypatch):
     assert p._RUN.acquire(blocking=False)
     try:
         assert list(p.run("t", "anything", lambda *a: "")) == [
-            "I'm already driving. Press Esc twice to stop me first."
+            "Ya estoy controlando la PC. Presiona Esc dos veces para detenerme primero."
         ]
     finally:
         p._RUN.release()
@@ -535,13 +535,13 @@ def test_open_reuses_an_open_app_and_tab(monkeypatch):
     )
     out = pc_control.run("open_app", {"name": "Calculator"}, "open calculator")
     assert (
-        out == "Calculator was already open; I brought it to the front."
+        out == "Calculator ya estaba abierto; lo traje al frente."
         and focused == [42]
     )
 
     monkeypatch.setattr(pc_control, "_switch_to_tab", lambda site: site == "github.com")
     out = pc_control.run("open_website", {"url_or_search": "github.com"}, "open github")
-    assert out == "github.com was already open; I switched to its tab."
+    assert out == "github.com ya estaba abierto; cambié a su pestaña."
 
 
 def test_after_opening_a_site_it_reads_the_browser_window_for_it(monkeypatch):
@@ -583,7 +583,7 @@ def test_open_app_understands_edge_browser(monkeypatch):
     out = pc_control.run(
         "open_app", {"name": "the Edge browser"}, "open the edge browser"
     )
-    assert asked == ["edge"] and out == "Opened the Edge browser."
+    assert asked == ["edge"] and out == "Abierto the Edge browser."
 
 
 def test_typed_text_may_run_over_several_lines():
@@ -621,5 +621,5 @@ def test_says_why_the_brain_failed(monkeypatch):
     monkeypatch.setattr(p, "_stream", broken)
     said = list(p.run("t", "add 12 and 30 on the calculator", run_tool))
     assert said == [
-        "Pilot mode hit a problem talking to my brain. Try again in a moment."
+        "El modo Piloto tuvo un problema al comunicarse con mi cerebro. Intenta de nuevo en un momento."
     ]

@@ -86,11 +86,11 @@ def test_clean_temp_only_deletes_old_regular_files_and_skips_hidden(
     monkeypatch.setattr(pc_control, "_temp_dirs", lambda: [tmp_path])
     try:
         confirmation = pc_control.run("clean_temp_files", {}, "")
-        assert "1 temp file" in confirmation["confirm"]
+        assert "1 archivos temporales" in confirmation["confirm"]
 
         result = pc_control.execute("clean_temp", {})
 
-        assert "Deleted 1 temp files" in result
+        assert "Se eliminaron 1 archivos temporales" in result
         assert not normal_file.exists()
         assert hidden_lock.exists()
         assert hidden_file.exists()

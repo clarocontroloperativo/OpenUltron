@@ -18,10 +18,10 @@ import numpy as np
 
 from ultron import languages
 
-VOICE = os.environ.get("ULTRON_VOICE", "en-US-ChristopherNeural")
+VOICE = os.environ.get("ULTRON_VOICE", languages.get("es")["tts_voice"])
 PITCH = os.environ.get("ULTRON_PITCH", "-12Hz")
 RATE = os.environ.get("ULTRON_RATE", "-6%")
-# Hindi (Devanagari) read by an English voice comes out mangled: it gets a Hindi voice.
+# Hindi (Devanagari) read by another voice comes out mangled: it gets a Hindi voice.
 HINDI_VOICE = os.environ.get("ULTRON_HINDI_VOICE", languages.get("hi")["tts_voice"])
 # Hindi in Latin letters ("haan sir, koi aur baat") too: the model often writes it that
 # way, and the Hindi voice reads it far better (Whisper check: 0.97 vs 0.78 match).

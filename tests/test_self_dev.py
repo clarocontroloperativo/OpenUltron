@@ -61,7 +61,7 @@ def test_voice_phrases_reach_self_dev_and_restart():
     assert _route("Yes, do it.") is None and _route("go ahead") is None
     self_dev._job.clear()
     before = ultron_brain._RESTART["at"]
-    assert "Restarting" in _route("restart yourself")
+    assert "Reiniciando" in _route("restart yourself")
     assert ultron_brain._RESTART["at"] > before
 
 

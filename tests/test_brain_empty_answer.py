@@ -124,7 +124,7 @@ def test_an_empty_answer_with_no_local_model_says_so(direct_nvidia, monkeypatch)
         yield  # a generator, like the real one
 
     monkeypatch.setattr(b, "_local_stream", local_down)
-    with pytest.raises(b._NoBrain, match="empty answer"):
+    with pytest.raises(b._NoBrain, match="respuesta vacía"):
         list(b._chat_stream([{"role": "user", "content": "x"}], model=b.CLOUD_MODEL))
 
 

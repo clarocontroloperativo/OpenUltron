@@ -107,7 +107,7 @@ def test_switching_it_on_starts_it_now(spawned, monkeypatch, tmp_path):
     assert app.s["ollama_autostart"] is True
     assert saved["ollama_autostart"] is True
     assert spawned == [("Ollama", ["/usr/bin/ollama", "serve"])]
-    assert said and "Starting Ollama" in said[0]
+    assert said and "Iniciando Ollama" in said[0]
 
 
 def test_switching_it_off_starts_nothing(spawned, monkeypatch, tmp_path):

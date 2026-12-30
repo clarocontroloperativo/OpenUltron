@@ -55,13 +55,13 @@ export function Sidebar() {
 
   const navItems = [
     { path: '/', icon: MessageSquare, label: 'Chat' },
-    { path: '/ultron', icon: AudioLines, label: 'Voice Mode' },
-    { path: '/dashboard', icon: BarChart3, label: 'Dashboard' },
-    { path: '/data-sources', icon: Database, label: 'Data Sources' },
-    { path: '/agents', icon: Bot, label: 'Agents' },
-    { path: '/logs', icon: ScrollText, label: 'Logs' },
-    { path: '/settings', icon: Settings, label: 'Settings' },
-    { path: '/get-started', icon: Rocket, label: 'Get Started' },
+    { path: '/ultron', icon: AudioLines, label: 'Modo Voz' },
+    { path: '/dashboard', icon: BarChart3, label: 'Panel' },
+    { path: '/data-sources', icon: Database, label: 'Fuentes de datos' },
+    { path: '/agents', icon: Bot, label: 'Agentes' },
+    { path: '/logs', icon: ScrollText, label: 'Registros' },
+    { path: '/settings', icon: Settings, label: 'Ajustes' },
+    { path: '/get-started', icon: Rocket, label: 'Primeros pasos' },
   ];
 
   return (
@@ -70,7 +70,7 @@ export function Sidebar() {
       {!sidebarOpen && (
         <button
           onClick={toggleSidebar}
-          aria-label="Open sidebar"
+          aria-label="Abrir barra lateral"
           className="fixed top-3 left-3 z-30 p-2 rounded-lg transition-colors cursor-pointer"
           style={{ color: 'var(--color-text-secondary)', background: 'var(--color-bg-secondary)' }}
           onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
@@ -83,7 +83,7 @@ export function Sidebar() {
       <aside
         // Slides with transform: no relayout every frame. On wide screens it gives its
         // 260 px back to the page in one step.
-        aria-label="Sidebar"
+        aria-label="Barra lateral"
         inert={!sidebarOpen}
         className={`
           flex flex-col h-full shrink-0 overflow-hidden w-[260px]
@@ -102,8 +102,8 @@ export function Sidebar() {
           <div className="flex items-center justify-between px-3 pt-3 pb-2">
             <button
               onClick={toggleSidebar}
-              aria-label="Close sidebar"
-              title="Close sidebar"
+              aria-label="Cerrar barra lateral"
+              title="Cerrar barra lateral"
               className="p-2 rounded-lg transition-colors cursor-pointer"
               style={{ color: 'var(--color-text-secondary)' }}
               onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
@@ -118,8 +118,8 @@ export function Sidebar() {
                 style={{ color: 'var(--color-text-secondary)' }}
                 onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                title={`Theme: ${settings.theme} (click for ${nextTheme})`}
-                aria-label={`Theme: ${settings.theme}. Switch to ${nextTheme}`}
+                title={`Tema: ${settings.theme} (clic para cambiar a ${nextTheme})`}
+                aria-label={`Tema: ${settings.theme}. Cambiar a ${nextTheme}`}
               >
                 <ThemeIcon size={16} />
               </button>
@@ -129,8 +129,8 @@ export function Sidebar() {
                 style={{ color: 'var(--color-text-secondary)' }}
                 onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--color-bg-tertiary)')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                title="New chat"
-                aria-label="New chat"
+                title="Nuevo chat"
+                aria-label="Nuevo chat"
               >
                 <Plus size={18} />
               </button>
@@ -160,12 +160,12 @@ export function Sidebar() {
                 style={{ color: deepResearch ? 'var(--color-accent)' : 'var(--color-text)' }}
               >
                 {deepResearch
-                  ? 'Deep Research'
-                  : selectedModel || serverInfo?.model || 'Select model'}
+                  ? 'Investigación profunda'
+                  : selectedModel || serverInfo?.model || 'Seleccionar modelo'}
               </span>
               {modelLoading && (
                 <span className="text-[10px] block text-left" style={{ color: 'var(--color-accent)' }}>
-                  Loading model...
+                  Cargando modelo...
                 </span>
               )}
             </div>
@@ -186,11 +186,11 @@ export function Sidebar() {
               style={{ background: 'var(--color-bg-secondary)', border: '1px solid var(--color-border)' }}
             >
               <Search size={14} style={{ color: 'var(--color-text-tertiary)' }} aria-hidden />
-              <label htmlFor="sidebar-search" className="sr-only">Search chats</label>
+              <label htmlFor="sidebar-search" className="sr-only">Buscar chats</label>
               <input
                 id="sidebar-search"
                 type="search"
-                placeholder="Search chats..."
+                placeholder="Buscar chats..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="flex-1 bg-transparent outline-none text-sm"

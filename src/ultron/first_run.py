@@ -60,33 +60,33 @@ class Choice:
 
 # Base URLs, key names and default models come from the brain (one source of truth).
 CHOICES: tuple[Choice, ...] = (
-    Choice("NVIDIA Nemotron (free, recommended)", "nvidia", "https://build.nvidia.com"),
-    Choice("OpenRouter free models", "openrouter", "https://openrouter.ai/keys"),
-    Choice("Google Gemini (free tier)", "gemini", "https://aistudio.google.com/apikey"),
+    Choice("NVIDIA Nemotron (gratis, recomendado)", "nvidia", "https://build.nvidia.com"),
+    Choice("Modelos gratuitos de OpenRouter", "openrouter", "https://openrouter.ai/keys"),
+    Choice("Google Gemini (plan gratuito)", "gemini", "https://aistudio.google.com/apikey"),
     Choice("Z.ai GLM", "glm", "https://z.ai"),
-    Choice("OpenAI (paid)", "openai", "https://platform.openai.com/api-keys"),
+    Choice("OpenAI (de pago)", "openai", "https://platform.openai.com/api-keys"),
     Choice(
-        "Anthropic Claude (paid)",
+        "Anthropic Claude (de pago)",
         "claude",
         "https://console.anthropic.com",
         check=False,  # its /models wants x-api-key, not the Bearer the brain sends
     ),
-    Choice("DeepSeek (paid)", "deepseek", "https://platform.deepseek.com"),
-    Choice("Another OpenAI-compatible service (Groq, Mistral, LM Studio...)", "custom"),
-    Choice("OmniRoute: a local router across free models", omniroute=True),
-    Choice("Local only: Ollama on this PC, no cloud"),
+    Choice("DeepSeek (de pago)", "deepseek", "https://platform.deepseek.com"),
+    Choice("Otro servicio compatible con OpenAI (Groq, Mistral, LM Studio...)", "custom"),
+    Choice("OmniRoute: enrutador local entre modelos gratuitos", omniroute=True),
+    Choice("Solo local: Ollama en esta PC, sin nube"),
 )
 
 # What the file holds, in order: (key, question, secret). The provider block is
 # filled from the AI choice; the rest are the optional extras.
 PROVIDER_KEYS = ("ULTRON_PROVIDER", "ULTRON_API_BASE", "ULTRON_BRAIN_MODEL")
 EXTRAS: tuple[tuple[str, str, bool], ...] = (
-    ("ULTRON_CREATOR", "Your name (swapped in on this PC only, never sent out)", False),
-    ("ULTRON_HOME_CITY", "Your city, for weather and the morning brief", False),
-    ("TELEGRAM_BOT_TOKEN", "Telegram bot token, from @BotFather", True),
-    ("GMAIL_ADDRESS", "Gmail address, to read mail and draft replies", False),
-    ("GMAIL_APP_PASSWORD", "Gmail App password (not your real password)", True),
-    ("GOOGLE_CALENDAR_ICS", 'Google Calendar "secret address in iCal format"', True),
+    ("ULTRON_CREATOR", "Tu nombre (se usa solo en esta PC, nunca se envía fuera)", False),
+    ("ULTRON_HOME_CITY", "Tu ciudad, para el clima y el resumen matutino", False),
+    ("TELEGRAM_BOT_TOKEN", "Token del bot de Telegram, desde @BotFather", True),
+    ("GMAIL_ADDRESS", "Dirección de Gmail, para leer correos y redactar respuestas", False),
+    ("GMAIL_APP_PASSWORD", "Contraseña de aplicación de Gmail (no tu clave real)", True),
+    ("GOOGLE_CALENDAR_ICS", 'Google Calendar "dirección secreta en formato iCal"', True),
 )
 
 
@@ -128,27 +128,27 @@ def render(values: dict[str, str]) -> str:
     by hand later. Settings this setup doesn't know about are kept at the end."""
     v = dict(values)
     lines = [
-        "# Ultron's keys and settings. Read when Ultron starts: after editing, quit",
-        "# Ultron (right-click the orb or tray icon > Quit) and start it again.",
-        f"# Empty lines are ignored. To be asked again: {SETUP_HINT}",
+        "# Claves y ajustes de Ultron. Se leen al iniciar Ultron: tras editar, cierra",
+        "# Ultron (clic derecho en el orbe o icono de bandeja > Salir) y vuelve a abrirlo.",
+        f"# Las líneas vacías se ignoran. Para configurarlo otra vez: {SETUP_HINT}",
         "",
-        "# Which AI Ultron thinks with: nvidia, openrouter, gemini, glm, openai,",
-        "# claude, deepseek or custom. Empty = OmniRoute if installed, else local.",
+        "# Con qué IA piensa Ultron: nvidia, openrouter, gemini, glm, openai,",
+        "# claude, deepseek o custom. Vacío = OmniRoute si está instalado, o local.",
     ]
     lines += [f"{k}={v.pop(k, '')}" for k in PROVIDER_KEYS]
-    lines += ["", "# Provider keys (only the one for your provider is needed)"]
+    lines += ["", "# Claves de proveedores (solo necesitas la de tu proveedor)"]
     lines += [f"{k}={v.pop(k, '')}" for k in key_names()]
-    lines += ["", "# Optional extras"]
+    lines += ["", "# Extras opcionales"]
     lines += [f"{k}={v.pop(k, '')}" for k, _, _ in EXTRAS]
     lines += [
         "",
-        "# Local AI (Ollama): its address, the model that answers when the cloud",
-        "# can't be reached (or always, with no provider), and the model that reads",
-        "# your screen. Empty = http://localhost:11434 and qwen3.5:2b.",
+        "# IA local (Ollama): su dirección, el modelo que responde cuando no hay",
+        "# nube (o siempre, sin proveedor) y el modelo que lee tu pantalla.",
+        "# Vacío = http://localhost:11434 y qwen3.5:2b.",
     ]
     lines += [f"{k}={v.pop(k, '')}" for k in LOCAL_KEYS]
     if v:
-        lines += ["", "# Other settings"] + [f"{k}={val}" for k, val in v.items()]
+        lines += ["", "# Otros ajustes"] + [f"{k}={val}" for k, val in v.items()]
     return "\n".join(lines) + "\n"
 
 
@@ -166,7 +166,7 @@ def mask(value: str, is_password: bool = False) -> str:
     of a password, token or private address; only the last 4 characters of a long key
     (enough to tell two keys apart), and nothing of a short one."""
     if not value:
-        return "(not set)"
+        return "(sin configurar)"
     if is_password or len(value) < 16:
         return "*" * 8
     return f"...{value[-4:]}"
@@ -316,7 +316,7 @@ def pull(url: str, model: str, say: Say) -> bool:
                 if status == "success":
                     return True
     except (httpx.HTTPError, ValueError) as e:
-        say(f"  [X] The download failed: {e}")
+        say(f"  [X] Falló la descarga: {e}")
     return False
 
 
@@ -335,12 +335,12 @@ class Skip(Exception):
 
 
 def _yes(ask: Ask, question: str, default: bool) -> bool:
-    hint = "[Y/n]" if default else "[y/N]"
+    hint = "[S/n]" if default else "[s/N]"
     while True:
         a = ask(f"{question} {hint}: ").strip().lower()
         if not a:
             return default
-        if a in ("y", "yes"):
+        if a in ("s", "si", "sí", "y", "yes"):
             return True
         if a in ("n", "no"):
             return False
@@ -358,9 +358,9 @@ def _value(
     typed hidden and shown masked (as nothing at all when it is a password)."""
     if current:
         shown = mask(current, is_password) if hidden else current
-        question += f" [Enter keeps {shown}, - clears]"
+        question += f" [Enter mantiene {shown}, - borra]"
     else:
-        question += " [Enter to skip]"
+        question += " [Enter para omitir]"
     a = (secret if hidden else ask)(f"{question}: ").strip()
     if a == "-":
         return ""
@@ -369,20 +369,22 @@ def _value(
 
 def _pick(ask: Ask, say: Say, current: str) -> Choice:
     say("")
-    say("Which AI should Ultron think with?")
+    say("¿Con qué IA debe pensar Ultron?")
     for i, c in enumerate(CHOICES, 1):
         say(f"  {i:>2}) {c.label}")
     default = next(
         (i for i, c in enumerate(CHOICES, 1) if current and c.provider == current), 1
     )
     while True:
-        a = ask(f"Choose 1-{len(CHOICES)} [{default}], or S to skip setup: ").strip()
-        if a.lower() in ("s", "skip"):
+        a = ask(
+            f"Elige 1-{len(CHOICES)} [{default}], u O para omitir la configuración: "
+        ).strip()
+        if a.lower() in ("o", "omitir", "s", "skip"):
             raise Skip
         n = int(a) if a.isdigit() else (default if not a else 0)
         if 1 <= n <= len(CHOICES):
             return CHOICES[n - 1]
-        say(f"Please type a number from 1 to {len(CHOICES)}.")
+        say(f"Escribe un número del 1 al {len(CHOICES)}.")
 
 
 def _ask_key(
@@ -396,23 +398,23 @@ def _ask_key(
     model: str,
 ) -> str:
     if choice.url:
-        say(f"Get a key at {choice.url}")
-    say("Typing is hidden. Paste with right-click or Ctrl+V, then press Enter.")
+        say(f"Obtén una clave en {choice.url}")
+    say("La escritura es oculta. Pega con clic derecho o Ctrl+V y presiona Enter.")
     while True:
         key = _value(ask, secret, f"{key_name}", current, hidden=True)
         if not key or key == current or not choice.check or not base:
             return key
-        say("Checking the key...")
+        say("Verificando la clave...")
         ok = check_key(base, key, model)
         if ok:
-            say("  [OK] The key works.")
+            say("  [OK] La clave funciona.")
             return key
         if ok is None:
-            say("  [!] Couldn't check it (no internet, or the service didn't say).")
-            say("      Saving it anyway.")
+            say("  [!] No se pudo verificar (sin internet o el servicio no respondió).")
+            say("      Se guardará de todos modos.")
             return key
-        say("  [X] The service refused this key.")
-        if not _yes(ask, "Type it again?", True):
+        say("  [X] El servicio rechazó esta clave.")
+        if not _yes(ask, "¿Escribirla de nuevo?", True):
             return key
 
 
@@ -424,7 +426,7 @@ def _ai(ask: Ask, secret: Ask, say: Say, v: dict[str, str]) -> Choice:
         if choice.omniroute:
             _omniroute(say)
         else:
-            say("Ultron will think with a model in Ollama only: chosen next.")
+            say("Ultron pensará solo con un modelo en Ollama: lo elegirás ahora.")
         return choice
     base, key_name, default_model = providers()[choice.provider]
     v["ULTRON_PROVIDER"] = choice.provider
@@ -433,24 +435,24 @@ def _ai(ask: Ask, secret: Ask, say: Say, v: dict[str, str]) -> Choice:
             base = _value(
                 ask,
                 secret,
-                "Service URL, ending in /v1 (e.g. https://api.groq.com/openai/v1)",
+                "URL del servicio, terminada en /v1 (ej. https://api.groq.com/openai/v1)",
                 v.get("ULTRON_API_BASE", ""),
                 hidden=False,
             )
             if base.startswith(("http://", "https://")) or not base:
                 break
-            say("It must start with http:// or https://")
+            say("Debe empezar con http:// o https://")
         v["ULTRON_API_BASE"] = base
     else:
         v["ULTRON_API_BASE"] = ""
     v[key_name] = _ask_key(
         ask, secret, say, choice, base, key_name, v.get(key_name, ""), default_model
     )
-    model_q = "Model to use"
+    model_q = "Modelo a usar"
     if default_model:
-        model_q += f" (empty = {default_model})"
+        model_q += f" (vacío = {default_model})"
     # "ok" right after "[OK] The key works." is a reply, not a model (issue #302)
-    replies = ("ok", "okay", "y", "yes")
+    replies = ("ok", "okay", "s", "si", "sí", "y", "yes")
     current = v.get("ULTRON_BRAIN_MODEL", "")
     if current == default_model or current.lower() in replies:
         current = ""
@@ -461,25 +463,27 @@ def _ai(ask: Ask, secret: Ask, say: Say, v: dict[str, str]) -> Choice:
 
 def _omniroute(say: Say) -> None:
     if omniroute_installed():
-        say("OmniRoute is installed. Ultron starts it for you.")
+        say("OmniRoute está instalado. Ultron lo iniciará automáticamente.")
     else:
-        say("OmniRoute isn't installed yet. Until it is, Ultron answers locally.")
-        say("  Install it:  npm install -g omniroute")
-    say("  Then open http://127.0.0.1:20128, add your provider keys, and make a")
-    say('  combo named exactly "ultron-free" (README, step 4).')
+        say("OmniRoute aún no está instalado. Hasta entonces, Ultron responderá en local.")
+        say("  Instálalo con:  npm install -g omniroute")
+    say("  Luego abre http://127.0.0.1:20128, agrega tus claves y crea un")
+    say('  combo llamado exactamente "ultron-free" (ver README).')
     cfg = config_file()
     if not cfg.exists():
         cfg.parent.mkdir(parents=True, exist_ok=True)
         cfg.write_text(
             '[intelligence]\ndefault_model = "ultron-free"\n', encoding="utf-8"
         )
-        say(f"  Wrote {cfg}")
+        say(f"  Se creó {cfg}")
 
 
 def _extras(ask: Ask, secret: Ask, say: Say, v: dict[str, str]) -> None:
     say("")
     if not _yes(
-        ask, "Add optional extras now (name, city, Telegram, Gmail, Calendar)?", False
+        ask,
+        "¿Agregar extras opcionales ahora (nombre, ciudad, Telegram, Gmail, Calendario)?",
+        False,
     ):
         return
     for key, question, hidden in EXTRAS:
@@ -491,20 +495,20 @@ def _extras(ask: Ask, secret: Ask, say: Say, v: dict[str, str]) -> None:
 def _ollama_address(ask: Ask, say: Say, current: str) -> tuple[str, list | None]:
     """Ask where Ollama runs until one answers, or the user leaves it.
     ('', None) when skipped; (url, None) when kept although nothing answered."""
-    say("Where does your Ollama run? E.g. localhost:11434, :11435 for another port,")
-    say("or 192.168.1.20:11434 for another PC.")
+    say("¿Dónde se ejecuta tu Ollama? Ej. localhost:11434, :11435 para otro puerto,")
+    say("o 192.168.1.20:11434 para otra PC.")
     while True:
-        a = ask("Ollama address [Enter to skip]: ").strip()
+        a = ask("Dirección de Ollama [Enter para omitir]: ").strip()
         if not a:
             return "", None
         url = ollama_url(a)
         models = ollama_list(url)
         if models is not None:
-            say(f"  [OK] Found Ollama at {url} with {len(models)} model(s).")
+            say(f"  [OK] Se encontró Ollama en {url} con {len(models)} modelo(s).")
             return url, models
-        say(f"  [X] Nothing answered at {url}.")
-        if not _yes(ask, "Try another address?", True):
-            if _yes(ask, f"Save {url} anyway (for when it is running)?", False):
+        say(f"  [X] No hubo respuesta en {url}.")
+        if not _yes(ask, "¿Probar otra dirección?", True):
+            if _yes(ask, f"¿Guardar {url} igualmente (para cuando esté activo)?", False):
                 return url, None
             return "", None
 
@@ -521,13 +525,13 @@ def _pick_model(
     names = [m.name for m in models]
     shown = [m for m in models if m.vision is not False] if vision else list(models)
     for i, m in enumerate(shown, 1):
-        tag = "  (can read images)" if m.vision else ""
+        tag = "  (lee imágenes)" if m.vision else ""
         say(f"  {i:>2}) {m.name}  {m.size_gb} GB{tag}")
     if not has_model(names, DEFAULT_LOCAL_MODEL):
         say(
-            f"   d) Download {DEFAULT_LOCAL_MODEL} (about 2 GB; small, can read images)"
+            f"   d) Descargar {DEFAULT_LOCAL_MODEL} (aprox. 2 GB; ligero y lee imágenes)"
         )
-    say("   Or type another model's name to download it (see ollama.com/library).")
+    say("   O escribe el nombre de otro modelo para descargarlo (ver ollama.com/library).")
     default = next(
         (str(i) for i, m in enumerate(shown, 1) if current and m.name == current),
         "",
@@ -542,23 +546,23 @@ def _pick_model(
     if not default:
         default = "1" if shown else "d"
     while True:
-        a = ask(f"Choose [{default}], or - for none: ").strip() or default
+        a = ask(f"Elige [{default}], o - para ninguno: ").strip() or default
         if a == "-":
             return ""
         if a.isdigit() and 1 <= int(a) <= len(shown):
             return shown[int(a) - 1].name
         name = DEFAULT_LOCAL_MODEL if a.lower() == "d" else a
         if a.isdigit() or " " in name:
-            say("Please type a number from the list, d, a model name, or -.")
+            say("Escribe un número de la lista, d, un nombre de modelo o -.")
             continue
         if has_model(names, name):
             return name
-        if _yes(ask, f"Download {name} into the Ollama at {url} now?", True):
-            say(f"Downloading {name}...")
+        if _yes(ask, f"¿Descargar {name} en el Ollama de {url} ahora?", True):
+            say(f"Descargando {name}...")
             if pull(url, name, say):
-                say(f"  [OK] {name} is ready.")
+                say(f"  [OK] {name} está listo.")
                 return name
-            say("  The download didn't finish. Pick again, or - for none.")
+            say("  La descarga no terminó. Elige de nuevo o - para ninguno.")
             continue
         return name  # saved by name; download it later with: ollama pull <name>
 
@@ -567,32 +571,32 @@ def _ollama(ask: Ask, say: Say, v: dict[str, str], local_only: bool) -> None:
     """Which Ollama (one already running here, another port, another PC) and which of
     its models answer and read the screen."""
     say("")
-    say("-- Local AI (Ollama) --")
+    say("-- IA local (Ollama) --")
     if local_only:
-        say("Ultron thinks with a model in Ollama, on your own hardware.")
+        say("Ultron piensa con un modelo en Ollama, en tu propio equipo.")
     else:
-        say("Used when the cloud can't be reached, and to read your screen privately.")
+        say("Se usa cuando no hay conexión a la nube y para leer tu pantalla en privado.")
     url = ollama_url(v.get("OLLAMA_HOST") or None)
     models = ollama_list(url)
     if models is not None:
-        say(f"Found Ollama at {url} with {len(models)} model(s).")
-        if not _yes(ask, "Use this Ollama?", True):
+        say(f"Se encontró Ollama en {url} con {len(models)} modelo(s).")
+        if not _yes(ask, "¿Usar este Ollama?", True):
             url, models = _ollama_address(ask, say, url)
     else:
-        say(f"No Ollama answered at {url}.")
-        say("(Not installed? Get it at https://ollama.com/download)")
+        say(f"No respondió ningún Ollama en {url}.")
+        say("(¿No está instalado? Descárgalo en https://ollama.com/download)")
         url, models = _ollama_address(ask, say, url)
     if not url:
         if local_only:
-            say("[!] With no Ollama and no cloud AI, Ultron can only run instant")
-            say("    commands (time, volume, apps). Run setup again to add one.")
+            say("[!] Sin Ollama ni IA en la nube, Ultron solo ejecutará comandos")
+            say("    instantáneos (hora, volumen, apps). Vuelve a configurar para añadir una.")
         return
     v["OLLAMA_HOST"] = url
     if models is None:  # saved for later: its models can't be listed now
-        say("Its models can't be listed now; run setup again once it is running.")
+        say("No se pueden listar sus modelos ahora; vuelve a configurar cuando esté activo.")
         return
     say("")
-    say("Which model should answer" + (":" if local_only else " when offline:"))
+    say("Qué modelo debe responder" + (":" if local_only else " sin internet:"))
     chat = _pick_model(
         ask, say, url, models, v.get("OMNIROUTE_LOCAL_FALLBACK") or DEFAULT_LOCAL_MODEL
     )
@@ -600,13 +604,13 @@ def _ollama(ask: Ask, say: Say, v: dict[str, str], local_only: bool) -> None:
     models = ollama_list(url) or models  # a download added one
     picked = next((m for m in models if m.name == chat), None)
     if picked is not None and picked.vision:
-        say(f"{chat} can read images, so it also reads your screen.")
+        say(f"{chat} puede leer imágenes, así que también leerá tu pantalla.")
         v["ULTRON_VISION_MODEL"] = chat
         return
     say("")
-    say('Which model should read your screen ("what\'s on my screen")?')
+    say('¿Qué modelo debe leer tu pantalla ("qué hay en mi pantalla")?')
     if not any(m.vision for m in models):
-        say("None of your models can read images yet.")
+        say("Ninguno de tus modelos puede leer imágenes todavía.")
     v["ULTRON_VISION_MODEL"] = _pick_model(
         ask,
         say,
@@ -627,28 +631,28 @@ def run(
     v = read_keys()
     say("")
     say("=" * 64)
-    say("  Ultron setup" + ("" if not first_time else ": first start"))
+    say("  Configuración de Ultron" + ("" if not first_time else ": primer inicio"))
     say("=" * 64)
-    say("Ultron needs an AI to think with (most choices below are free), and can")
-    say("use a few optional extras. Every question can be left empty.")
-    say(f"You can come back to this any time with: {SETUP_HINT}")
+    say("Ultron necesita una IA para pensar (la mayoría de opciones son gratis) y puede")
+    say("usar extras opcionales. Puedes dejar cualquier pregunta vacía.")
+    say(f"Puedes volver aquí en cualquier momento con: {SETUP_HINT}")
     try:
         choice = _ai(ask, secret, say, v)
         _ollama(ask, say, v, local_only=not choice.provider and not choice.omniroute)
         _extras(ask, secret, say, v)
     except (Skip, KeyboardInterrupt, EOFError):
         say("")
-        say("Setup skipped.")
+        say("Configuración omitida.")
         return None
     say("")
-    say("Your settings:")
+    say("Tu configuración:")
     for k in (*PROVIDER_KEYS, *key_names(), *LOCAL_KEYS, *(k for k, _, _ in EXTRAS)):
         if v.get(k):
             hidden = k.endswith("_KEY") or is_password_setting(k)
             say(f"  {k} = {mask(v[k], is_password_setting(k)) if hidden else v[k]}")
     try:
-        if not _yes(ask, f"Save them to {keys_file()}?", True):
-            say("Not saved.")
+        if not _yes(ask, f"¿Guardar en {keys_file()}?", True):
+            say("No guardado.")
             return None
     except (KeyboardInterrupt, EOFError):
         return None
@@ -665,8 +669,8 @@ def ensure(force: bool = False, interactive: bool = True, say: Say = print) -> P
     values = run(say=say, first_time=first) if interactive else None
     if values is not None:
         write_keys(values, path)
-        say(f"[OK] Saved {path}")
+        say(f"[OK] Guardado {path}")
     elif first:
         write_keys({}, path)
-        say(f"Made {path} with empty values: fill it in, or run {SETUP_HINT}")
+        say(f"Se creó {path} con valores vacíos: complétalo o ejecuta {SETUP_HINT}")
     return path

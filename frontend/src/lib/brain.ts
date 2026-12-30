@@ -248,14 +248,14 @@ export const errorText = (e: unknown): string => String((e as Error)?.message ??
 /** Why it didn't answer, in words that say what to do. */
 export function why(name: string, e: unknown): string {
   const m = errorText(e);
-  if (/^40[13]$/.test(m) || (name === 'Google' && m === '400')) return `${name} didn’t accept the key. Copy it again, or make a new one. A brand-new key can take a minute to start working.`;
-  if (/^4(00|29)$/.test(m) && /^(Claude|OpenAI)$/.test(name)) return `${name} refused. Check that you have enough credits there, then try again.`;
-  if (m === '402') return `${name} says this key is out of credit.`;
-  if (m === '429') return `${name}’s limit is used up for now. Try again later, or add another key.`;
-  if (/^4\d\d$/.test(m)) return `${name} didn’t understand the request (${m}).`;
-  if (/^5\d\d$|slow|Timeout/i.test(m)) return `${name} is busy right now. Try again in a moment.`;
-  if (/fetch|network|UnknownHost|Connect|Socket/i.test(m)) return `${name} can’t be reached. Check your internet.`;
-  return m.startsWith(name) ? m : `${name} didn’t answer (${m}).`;
+  if (/^40[13]$/.test(m) || (name === 'Google' && m === '400')) return `${name} no aceptó la clave. Cópiala de nuevo o crea una nueva. Una clave recién creada puede tardar un minuto en activarse.`;
+  if (/^4(00|29)$/.test(m) && /^(Claude|OpenAI)$/.test(name)) return `${name} rechazó la solicitud. Comprueba que tienes créditos suficientes e inténtalo de nuevo.`;
+  if (m === '402') return `${name} indica que esta clave se quedó sin crédito.`;
+  if (m === '429') return `El límite de ${name} se agotó por ahora. Inténtalo más tarde o añade otra clave.`;
+  if (/^4\d\d$/.test(m)) return `${name} no entendió la solicitud (${m}).`;
+  if (/^5\d\d$|slow|Timeout/i.test(m)) return `${name} está ocupado ahora mismo. Inténtalo en un momento.`;
+  if (/fetch|network|UnknownHost|Connect|Socket/i.test(m)) return `No se puede conectar con ${name}. Revisa tu internet.`;
+  return m.startsWith(name) ? m : `${name} no respondió (${m}).`;
 }
 
 /** Try a new key with a tiny question. Returns '' when it works, else what to do. */

@@ -39,10 +39,10 @@ EARS_GRACE_S = 45  # after the server is up, how long to wait for the microphone
 
 # desktop.log lines worth showing while starting, as plain progress.
 _PROGRESS = {
-    "Starting OmniRoute": "Starting OmniRoute (model router)...",
-    "Starting Ultron server": "Starting the Ultron server...",
-    "Starting Ultron HUD": "Starting the Ultron window...",
-    "Ears ready": "Microphone ready.",
+    "Starting OmniRoute": "Iniciando OmniRoute (enrutador de modelos)...",
+    "Starting Ultron server": "Iniciando el servidor de Ultron...",
+    "Starting Ultron HUD": "Iniciando la ventana de Ultron...",
+    "Ears ready": "Micrófono listo.",
 }
 _LINE = re.compile(r"^\S+ \S+ (?P<level>[A-Z]+) (?P<name>[\w.]+): (?P<msg>.*)$")
 _PORTS = re.compile(r"Ultron uses API (\d+), HUD (\d+)")
@@ -62,7 +62,7 @@ TARGET_NAME = "Start Ultron.cmd"
 # a profile called José or नितीश or Łukasz keeps its name: VBScript's cscript read the
 # script as ANSI and could not.
 SHORTCUT_DESCRIPTION = (
-    "Start Ultron: the tray icon, the floating orb and the Ultron window"
+    "Iniciar Ultron: icono de bandeja, orbe flotante y ventana de Ultron"
 )
 _CLSID_SHELL_LINK = "00021401-0000-0000-C000-000000000046"
 _IID_SHELL_LINK_W = "000214F9-0000-0000-C000-000000000046"
@@ -134,25 +134,31 @@ def check_ai(keys: dict[str, str]) -> list[Check]:
     """Is there an AI to answer with?"""
     provider = keys.get("ULTRON_PROVIDER", "").strip().lower()
     table = first_run.providers()
-    setup = f"run: {first_run.SETUP_HINT}"
+    setup = f"ejecuta: {first_run.SETUP_HINT}"
     if provider:
         if provider not in table:
-            return [Check(False, f"Unknown ULTRON_PROVIDER '{provider}'", setup)]
+            return [Check(False, f"ULTRON_PROVIDER desconocido '{provider}'", setup)]
         _, key_name, _ = table[provider]
-        found = [Check(True, f"AI: {provider}")]
+        found = [Check(True, f"IA: {provider}")]
         if not keys.get(key_name):
             found.append(
-                Check(False, f"{key_name} is empty: cloud answers will fail", setup)
+                Check(
+                    False,
+                    f"{key_name} está vacío: las respuestas en la nube fallarán",
+                    setup,
+                )
             )
         if provider == "custom" and not keys.get("ULTRON_API_BASE"):
-            found.append(Check(False, "ULTRON_API_BASE is empty for 'custom'", setup))
+            found.append(
+                Check(False, "ULTRON_API_BASE está vacío para 'custom'", setup)
+            )
         return found
     if first_run.omniroute_installed():
-        return [Check(True, "AI: OmniRoute (model router)")]
+        return [Check(True, "IA: OmniRoute (enrutador de modelos)")]
     return [
         Check(
             False,
-            "No cloud AI set up, and OmniRoute isn't installed: local model only",
+            "No hay IA en la nube configurada y OmniRoute no está instalado: solo modelo local",
             setup,
         )
     ]
@@ -161,7 +167,7 @@ def check_ai(keys: dict[str, str]) -> list[Check]:
 def check_local(keys: dict[str, str]) -> list[Check]:
     """The Ollama Ultron will use (the keys file's OLLAMA_HOST wins, as in the app)
     and its two models: the one that answers, and the one that reads the screen."""
-    setup = f"run: {first_run.SETUP_HINT}"
+    setup = f"ejecuta: {first_run.SETUP_HINT}"
     found = []
     saved = keys.get("OLLAMA_HOST", "")
     url = first_run.ollama_url(saved or None)
@@ -170,17 +176,17 @@ def check_local(keys: dict[str, str]) -> list[Check]:
         found.append(
             Check(
                 False,
-                f"No Ollama at {url}: no local answers, no screen reading",
-                "start Ollama (https://ollama.com/download), or set its address: "
+                f"Sin Ollama en {url}: sin respuestas locales ni lectura de pantalla",
+                "inicia Ollama (https://ollama.com/download), o configura su dirección: "
                 + setup,
             )
         )
         return found
-    found.append(Check(True, f"Ollama at {url}"))
+    found.append(Check(True, f"Ollama en {url}"))
     chat = keys.get("OMNIROUTE_LOCAL_FALLBACK") or first_run.DEFAULT_LOCAL_MODEL
     vision = keys.get("ULTRON_VISION_MODEL") or first_run.DEFAULT_LOCAL_MODEL
-    for what, model in (("Local model", chat), ("Screen-reading model", vision)):
-        if what != "Local model" and model == chat:
+    for what, model in (("Modelo local", chat), ("Modelo de pantalla", vision)):
+        if what != "Modelo local" and model == chat:
             continue  # one model does both: checked once
         if first_run.has_model(models, model):
             found.append(Check(True, f"{what}: {model}"))
@@ -188,8 +194,8 @@ def check_local(keys: dict[str, str]) -> list[Check]:
             found.append(
                 Check(
                     False,
-                    f"{what} {model} isn't in this Ollama",
-                    f"{setup} to pick or download one, or: ollama pull {model}",
+                    f"{what} {model} no está en este Ollama",
+                    f"{setup} para elegir o descargar uno, o: ollama pull {model}",
                 )
             )
     return found
@@ -201,7 +207,7 @@ def check_install() -> list[Check]:
         found.append(
             Check(
                 False,
-                "The Ultron window's packages aren't installed",
+                "Los paquetes de la ventana de Ultron no están instalados",
                 "cd frontend && npm install",
             )
         )
@@ -209,8 +215,8 @@ def check_install() -> list[Check]:
         found.append(
             Check(
                 False,
-                "Node.js isn't on PATH: the Ultron window can't open",
-                "install Node.js 22+ from https://nodejs.org, then open a new window",
+                "Node.js no está en PATH: la ventana de Ultron no puede abrirse",
+                "instala Node.js 22+ desde https://nodejs.org y abre una nueva ventana",
             )
         )
     return found
@@ -220,7 +226,7 @@ def report(checks: list[Check]) -> None:
     for c in checks:
         say(f"  [{'OK' if c.ok else '!'}] {c.text}")
         if c.fix:
-            say(f"       Fix: {c.fix}")
+            say(f"       Solución: {c.fix}")
 
 
 # -- a copy already running ---------------------------------------------------------
@@ -297,7 +303,7 @@ def wait_for_start(procs: list) -> bool:
     except (psutil.Error, ValueError):
         return False
     if time.time() - started < START_TIMEOUT_S:
-        say("An Ultron copy is still starting: waiting for it...")
+        say("Una copia de Ultron todavía se está iniciando: esperando...")
     while time.time() - started < START_TIMEOUT_S:
         if server_up():
             return True
@@ -365,7 +371,7 @@ def follow(proc: subprocess.Popen, log: Path, offset: int) -> bool:
             level, msg = m["level"], m["msg"]
             if ports := _PORTS.search(msg):
                 port = int(ports[1])
-                say(f"  Ports taken by another app: using {port} and {ports[2]}")
+                say(f"  Puertos ocupados por otra app: usando {port} y {ports[2]}")
             elif msg in _PROGRESS:
                 say(f"  {_PROGRESS[msg]}")
             elif level in ("WARNING", "ERROR", "CRITICAL"):
@@ -374,19 +380,19 @@ def follow(proc: subprocess.Popen, log: Path, offset: int) -> bool:
             if level in ("ERROR", "CRITICAL") and msg.startswith(_FAILED):
                 return False
         if proc.poll() is not None:
-            say(f"  [X] Ultron stopped (exit code {proc.returncode}).")
+            say(f"  [X] Ultron se detuvo (código de salida {proc.returncode}).")
             return False
         now = time.time()
         if not up_at and server_up(port):
             up_at = now
-            say("  The Ultron server is up.")
+            say("  El servidor de Ultron está activo.")
         if up_at and ears:
             return True
         if up_at and now - up_at > EARS_GRACE_S:
-            say("  [!] The microphone is still loading; Ultron is running anyway.")
+            say("  [!] El micrófono sigue cargando; Ultron ya está funcionando.")
             return True
         if now - start > START_TIMEOUT_S:
-            say(f"  [X] Ultron didn't come up within {START_TIMEOUT_S // 60} minutes.")
+            say(f"  [X] Ultron no inició en {START_TIMEOUT_S // 60} minutos.")
             return False
         time.sleep(0.5)
 
@@ -395,7 +401,7 @@ def show_log_tail(log: Path, offset: int) -> None:
     lines, _ = new_lines(log, offset)
     if lines:
         say("")
-        say(f"Last lines of {log}:")
+        say(f"Últimas líneas de {log}:")
         for line in lines[-15:]:
             say(f"  {line}")
 
@@ -632,12 +638,12 @@ def write_shortcut(lnk: Path) -> Path:
     """
     target = ROOT / TARGET_NAME
     if not target.exists():
-        raise OSError(f"{target} is missing: Ultron isn't installed in {ROOT}")
+        raise OSError(f"Falta {target}: Ultron no está instalado en {ROOT}")
     if not lnk.parent.is_dir():
-        raise OSError(f"{lnk.parent} isn't a folder: nowhere to put the shortcut")
+        raise OSError(f"{lnk.parent} no es una carpeta: no hay dónde guardar el acceso directo")
     _com_save_link(lnk, target, ROOT)
     if not lnk.exists():
-        raise OSError(f"Windows said it wrote {lnk}, but it isn't there")
+        raise OSError(f"Windows indicó que creó {lnk}, pero el archivo no existe")
     return lnk
 
 
@@ -656,30 +662,30 @@ def install_shortcuts() -> list[Path]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="Start Ultron.cmd")
     ap.add_argument(
-        "--setup", action="store_true", help="ask the setup questions again"
+        "--setup", action="store_true", help="volver a mostrar la configuración inicial"
     )
-    ap.add_argument("--no-start", action="store_true", help="setup and checks only")
+    ap.add_argument("--no-start", action="store_true", help="solo configuración y comprobaciones")
     ap.add_argument(
         "--shortcut",
         action="store_true",
-        help="add Ultron to the Desktop and the Start Menu, then exit",
+        help="agregar Ultron al Escritorio y al Menú Inicio, y salir",
     )
     args = ap.parse_args(argv)
 
-    say("Ultron")
-    say("------")
+    say("Ultron (Español)")
+    say("----------------")
     if args.shortcut:
         return create_shortcuts()
     interactive = sys.stdin is not None and sys.stdin.isatty()
     try:
         first_run.ensure(force=args.setup, interactive=interactive, say=say)
     except OSError as e:
-        say(f"[X] Couldn't write the settings file: {e}")
+        say(f"[X] No se pudo guardar el archivo de configuración: {e}")
         return 1
 
     keys = first_run.read_keys()
     say("")
-    say("Checking...")
+    say("Verificando...")
     report(check_ai(keys) + check_local(keys) + check_install())
     if args.no_start:
         return 0
@@ -687,43 +693,43 @@ def main(argv: list[str] | None = None) -> int:
     say("")
     running = desktop_processes()
     if running and (server_up() or wait_for_start(running)):
-        say("Ultron is already running: opening its window.")
+        say("Ultron ya está en ejecución: abriendo su ventana.")
         start_app()  # a second copy only brings the window to the front
         return 0
     running = desktop_processes()  # one that was starting may have exited meanwhile
     if running:
-        say("[!] An Ultron copy is running but isn't working (no server).")
-        say("    It has to stop before Ultron can start again.")
-        if not interactive or not first_run._yes(input, "Stop it now?", False):
+        say("[!] Hay una copia de Ultron abierta pero no responde (sin servidor).")
+        say("    Debe cerrarse antes de volver a iniciar Ultron.")
+        if not interactive or not first_run._yes(input, "¿Detenerla ahora?", False):
             say(
-                "    Quit it from the tray icon (right-click > Quit), then start again."
+                "    Ciérrala desde el icono de la bandeja (clic derecho > Salir) e inicia de nuevo."
             )
             return 1
         stop(running)
         if desktop_processes():
             say(
-                "[X] It didn't stop. End pythonw.exe in Task Manager, then start again."
+                "[X] No se detuvo. Finaliza pythonw.exe en el Administrador de tareas e inicia de nuevo."
             )
             return 1
-        say("  Stopped.")
+        say("  Detenida.")
 
     log = get_config_dir() / "desktop.log"
     offset = log.stat().st_size if log.exists() else 0
-    say("Starting Ultron (the first start can take a minute)...")
+    say("Iniciando Ultron (el primer inicio puede tardar un minuto)...")
     try:
         proc = start_app()
     except OSError as e:
-        say(f"[X] Couldn't start Ultron: {e}")
+        say(f"[X] No se pudo iniciar Ultron: {e}")
         return 1
     if not follow(proc, log, offset):
         show_log_tail(log, offset)
         say("")
-        say("Ultron didn't start. The lines above say why; desktop.log and")
-        say(f"desktop-services.log in {get_config_dir()} have the details.")
+        say("Ultron no inició. Las líneas de arriba indican el motivo; desktop.log y")
+        say(f"desktop-services.log en {get_config_dir()} tienen los detalles.")
         return 1
     say("")
-    say('[OK] Ultron is running. Say "Ultron", or click the orb.')
-    say("     The tray icon (near the clock) has Quit and other options.")
+    say('[OK] Ultron está funcionando. Di "Ultron" o haz clic en el orbe.')
+    say("     El icono de la bandeja (junto al reloj) tiene Salir y más opciones.")
     return 0
 
 
@@ -732,16 +738,16 @@ def create_shortcuts() -> int:
     try:
         made = install_shortcuts()
     except OSError as e:
-        say(f"[X] Couldn't create the shortcuts: {e}")
+        say(f"[X] No se pudieron crear los accesos directos: {e}")
         return 1
     if not made:
-        say("[!] Windows named no Start Menu or Desktop folder to put a shortcut in.")
+        say("[!] Windows no indicó carpetas de Menú Inicio ni Escritorio para los accesos directos.")
         return 1
     for link in made:
         say(f"  [OK] {link}")
     say("")
     say(
-        f'Double-click {SHORTCUT_NAME} to start it, or say "Ultron" once it is running.'
+        f'Haz doble clic en {SHORTCUT_NAME} para iniciarlo, o di "Ultron" cuando esté en marcha.'
     )
     return 0
 

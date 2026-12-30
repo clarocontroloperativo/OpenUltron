@@ -31,34 +31,34 @@ beforeEach(() => {
 it('lists every topic with its value now, About and help last', () => {
   const menu = html('menu');
   const names = [...menu.matchAll(/<b>(.*?)<\/b>/g)].map((m) => m[1]);
-  expect(names).toEqual(['AI and keys', 'Your PC', 'Voice and language', 'Conversation', 'Look and theme', 'Support Ultron', 'About and help']);
-  for (const now of ['Add a free key', 'Female, English (India)', 'Short replies, calls you sir', 'Neural orb, Ultron red', 'Version 1.0.6']) expect(menu).toContain(now);
+  expect(names).toEqual(['IA y claves', 'Tu PC', 'Voz e idioma', 'Conversación', 'Aspecto y tema', 'Apoyar a Ultron', 'Acerca de y ayuda']);
+  for (const now of ['Agregar una clave gratuita', 'Femenina, English (India)', 'Respuestas cortas, te llama sir', 'Orbe neuronal, Ultron red', 'Versión 1.0.6']) expect(menu).toContain(now);
 });
 
 it('marks About and help when a new version is out', () => {
   const update = { version: '1.0.6', url: '', sha256: '', mb: 38, news: [] } as unknown as Props['updates']['update'];
-  expect(html('menu', { updates: { ...quiet, update } })).toContain('Version 1.0.6 is ready for you');
+  expect(html('menu', { updates: { ...quiet, update } })).toContain('Versión 1.0.6 lista para ti');
 });
 
 it('keeps every setting reachable', () => {
   const linked = { linked: true, adhd: false };
   const on: [SettingsPage, string[], Partial<Props>?][] = [
-    ['ai', ['OpenRouter', 'NVIDIA', 'Google', 'Claude', 'OpenAI', 'Gemma on this phone', 'Another AI']],
-    ['gemma', ['Download (2.5 GB']],
-    ['other', ['API key', 'Model', 'API address']],
-    ['pc', ['Standalone', 'Linked to my PC']],
-    ['pc', ['Your PC answers with'], linked],
-    ['voice', ['Language you speak', 'Male', 'Female', 'Speaking speed', 'Say “Ultron” to start']],
-    ['voice', ['Voice engine', 'Emma'], linked],
-    ['talk', ['Replies', 'Ultron calls you', 'Who made it']],
-    ['talk', ['ADHD mode'], linked],
-    ['look', ['Neural orb', 'Web orb', 'Humanoid', 'aria-label="Violet"']],
-    ['support', ['Supporter key', 'Support Ultron']],
-    ['about', ['Check for updates', 'What’s new', 'What you can say', 'Report a problem', 'Privacy', 'Source code', 'Credits', '@mrashwathama on Instagram', 'Open projects', 'Reset settings']],
-    ['notes', NOTES.map((n) => `Version ${n.version}`)],
+    ['ai', ['OpenRouter', 'NVIDIA', 'Google', 'Claude', 'OpenAI', 'Gemma en este teléfono', 'Otra IA']],
+    ['gemma', ['Descargar (2.5 GB']],
+    ['other', ['Clave de API', 'Modelo', 'Dirección de API']],
+    ['pc', ['Independiente', 'Vinculado a mi PC']],
+    ['pc', ['Tu PC responde con'], linked],
+    ['voice', ['Idioma en el que hablas', 'Masculina', 'Femenina', 'Velocidad al hablar', 'Di “Ultron” para iniciar']],
+    ['voice', ['Motor de voz', 'Emma'], linked],
+    ['talk', ['Respuestas', 'Ultron te llama', 'Quién lo creó']],
+    ['talk', ['Modo TDAH'], linked],
+    ['look', ['Orbe neuronal', 'Orbe clásico', 'Humanoide', 'aria-label="Violet"']],
+    ['support', ['Clave de colaborador', 'Apoyar a Ultron']],
+    ['about', ['Buscar actualizaciones', 'Novedades', 'Qué puedes decir', 'Reportar un problema', 'Privacidad', 'Código fuente', 'Créditos', '@mrashwathama en Instagram', 'Proyectos abiertos', 'Restablecer ajustes']],
+    ['notes', NOTES.map((n) => `Versión ${n.version}`)],
   ];
   for (const [page, texts, more] of on) for (const t of texts) expect(html(page, more), page).toContain(t);
-  expect(html('talk')).not.toContain('ADHD');
+  expect(html('talk')).not.toContain('TDAH');
 });
 
 it('goes back one page at a time', () => {
@@ -70,6 +70,6 @@ it('goes back one page at a time', () => {
 
 it('tells what is new after an update', () => {
   const card = renderToStaticMarkup(<WhatsNew notes={NOTES[0]} onClose={vi.fn()} />);
-  expect(card).toContain(`What’s new in ${NOTES[0].version}`);
+  expect(card).toContain(`Novedades en ${NOTES[0].version}`);
   for (const [name] of NOTES[0].items) expect(card).toContain(name);
 });

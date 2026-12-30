@@ -182,27 +182,31 @@ LOCAL_MODEL = os.environ.get("OMNIROUTE_LOCAL_FALLBACK", "qwen3.5:2b")
 # The yes and no words come from the language packs (src/ultron/languages).
 _YES = re.compile(
     rf"^\s*({languages.phrases('yes')})\b[\s.!,]*"
-    # Up to two polite words, so "yes, please, Ultron" is long enough for Voice ID.
-    r"((please|sir|ultron)[\s.!,]*){0,2}$",
+    # Up to two polite words, so "yes, please, Ultron" / "sí, por favor, Ultron" is long enough for Voice ID.
+    r"((please|por favor|sir|se[nñ]or|ultr[oó]n)[\s.!,]*){0,2}$",
     re.I,
 )
 _NO = re.compile(rf"^\s*({languages.phrases('no')})\b", re.I)
 _YES_AND = re.compile(rf"^\s*({languages.phrases('yes_and')})\b[\s,.!]*(.*)$", re.I)
-_YES_FILLER = set("the it that this please now app ultron sir and".split())
-_UNSURE = set(
-    "no not don dont cancel stop wait but instead keep nahi mat nao nein nicht non".split()
+_YES_FILLER = set(
+    "the it that this please now app ultron sir and el la los las lo eso esto por favor ahora señor senor y".split()
 )
+_UNSURE = set(
+    "no not don dont cancel cancela cancelar stop para detente wait espera but pero instead mejor keep nahi mat nao nein nicht non ni nunca".split()
+)
+_LATIN_ONLY = re.compile(r"^[a-zA-Z0-9\s.,!?;:'\"()\-áéíóúüñÁÉÍÓÚÜÑ¿¡]*$")
 
 
 def _restates(said: str, question: str) -> bool:
     """A yes that only repeats the pending action ("yes, close the calculator"):
     every other word is in the question Ultron asked, and none takes it back."""
     m = _YES_AND.match(said)
-    # Only a-z is compared below, so "yes नहीं" or "ok, não" would lose its no.
-    if not m or not m[3].isascii():
+    # Only Latin letters are compared below, so "yes नहीं" would lose its no.
+    rest = m.group(m.lastindex) if m and m.lastindex else ""
+    if not m or not _LATIN_ONLY.match(rest):
         return False
-    words = set(re.findall(r"[a-z]+", m[3].lower())) - _YES_FILLER
-    asked = re.findall(r"[a-z]+", question.lower())
+    words = set(re.findall(r"[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]+", rest.lower())) - _YES_FILLER
+    asked = re.findall(r"[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]+", question.lower())
     return not words & _UNSURE and all(
         any(a.startswith(w) for a in asked) for w in words
     )
@@ -235,8 +239,8 @@ OWNER_FRESH_SECONDS = 15  # how long a judged owner match vouches for the answer
 # conversation id -> (ts of the pending draft it vouches for, when the owner was heard)
 _OWNER_MATCH: dict[str, tuple[Any, float]] = {}
 _UNVERIFIED = (
-    " I couldn't confirm that was your voice, so I haven't done it."
-    " Say it again a little longer, or type it."
+    " No pude confirmar que fuera tu voz, así que no lo hice."
+    " Dilo de nuevo con una frase más larga, o escríbelo."
 )
 
 
@@ -532,7 +536,7 @@ def _geocode(place_query: str) -> dict[str, Any] | None:
             "format": "jsonv2",
             "limit": 5,
             "addressdetails": 1,
-            "accept-language": "en",
+            "accept-language": "es,en",
         },
         headers={"User-Agent": _WEATHER_UA},
         timeout=15,
@@ -1123,38 +1127,38 @@ def _why_no_brain(
     status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else 0
     if headers.get("Authorization", "").strip() == "Bearer":
         return (
-            f"My AI key is missing for {who}. Add your provider's key to "
-            "cloud-keys.env and restart me."
+            f"Falta mi clave de IA para {who}. Agrega la clave de tu proveedor en "
+            "cloud-keys.env y reiníciame."
         )
     if status and key_refused(exc.response):
         return (
-            f"My AI provider {who} didn't accept the key. Check it in "
-            "cloud-keys.env and restart me."
+            f"Mi proveedor de IA {who} no aceptó la clave. Revísala en "
+            "cloud-keys.env y reiníciame."
         )
     if isinstance(exc, EmptyAnswer):
-        return f"My AI provider {who} sent an empty answer. Try asking again."
+        return f"Mi proveedor de IA {who} envió una respuesta vacía. Intenta preguntar de nuevo."
     if status == 429:
-        return f"I've reached my AI provider's usage limit on {who}. Try again later."
+        return f"Alcancé el límite de uso de mi proveedor de IA ({who}). Intenta más tarde."
     if status >= 500:
-        return f"My AI provider {who} is overloaded right now. Try again in a moment."
+        return f"Mi proveedor de IA {who} está sobrecargado ahora mismo. Intenta en un momento."
     if who == "OmniRoute" and (status in (400, 404) or isinstance(exc, _UNREACHABLE)):
         # A fresh OmniRoute answers 400: it doesn't know "ultron-free" yet.
-        problem = "may have no AI set up yet" if status else "isn't running"
+        problem = "aún no tiene una IA configurada" if status else "no está ejecutándose"
         return (
-            f"OmniRoute, which connects me to an AI, {problem}. "
+            f"OmniRoute, que me conecta con una IA, {problem}. "
             + (f"{local} " if isinstance(local, _NoBrain) else "")
-            + "To pick an AI with a free key instead, close me and run this in my "
-            f"folder: {SETUP_HINT}"
+            + "Para elegir una IA con clave gratuita, ciérrame y ejecuta en mi "
+            f"carpeta: {SETUP_HINT}"
         )
     why = ""
     if status:
-        why = f" It answered with error {status}."
+        why = f" Respondió con error {status}."
     elif isinstance(exc, _UNREACHABLE):
-        why = " Check your internet connection."
+        why = " Revisa tu conexión a internet."
     elif isinstance(exc, httpx.TimeoutException):
-        why = " It took too long to answer."
+        why = " Tardó demasiado en responder."
     return (
-        f"I can't reach my AI brain ({who}) right now.{why} Details are in "
+        f"No puedo conectar con mi cerebro de IA ({who}) ahora mismo.{why} Los detalles están en "
         "desktop-services.log."
     )
 
@@ -1552,7 +1556,7 @@ def _bare_call(content: str) -> list[dict[str, Any]]:
 
 def _who(addr: str) -> str:
     return (
-        "you"
+        "ti"
         if addr.lower() == os.environ.get("GMAIL_ADDRESS", "").strip().lower()
         else addr
     )
@@ -1562,8 +1566,8 @@ def _announce(d: dict[str, Any]) -> str:
     if d.get("kind") == "pc":
         return d["say"]
     return (
-        f"Here's the draft to {_who(d['to'])}. Subject: {d['subject']}. Message: {d['body']} "
-        "Say send to send it, or cancel to discard it."
+        f"Aquí tienes el borrador para {_who(d['to'])}. Asunto: {d['subject']}. Mensaje: {d['body']} "
+        "Di enviar para mandarlo, o cancelar para descartarlo."
     )
 
 
@@ -1580,16 +1584,16 @@ def _approved(conv: str, draft: dict[str, Any], last: str) -> str | None:
             mod_name = draft.get("mod", "ultron.server.pc_control")
             mod = next((m for m in _modules() if m.__name__ == mod_name), None)
             if mod is None:
-                return "That action is disabled."
+                return "Esa acción está desactivada."
             try:
                 result = mod.execute(draft["action"], draft["args"])
             except Exception as exc:
                 logger.warning("PC action %s failed: %s", draft["action"], exc)
-                result = f"That didn't work: {exc}"
+                result = f"Eso no funcionó: {exc}"
             log_action(conv, f"approved:{draft['action']}", draft["args"], result)
             return result
         if _NO.match(last):
-            return "Okay, cancelled."
+            return "De acuerdo, cancelado."
     elif _YES.match(last):
         try:
             send_email(draft["to"], draft["subject"], draft["body"])
@@ -1599,12 +1603,12 @@ def _approved(conv: str, draft: dict[str, Any], last: str) -> str | None:
                 {"to": draft["to"], "subject": draft["subject"]},
                 "sent",
             )
-            return f"Done. Your email to {_who(draft['to'])} has been sent."
+            return f"Listo. Tu correo para {_who(draft['to'])} ha sido enviado."
         except Exception as exc:
             logger.warning("Sending email failed: %s", exc)
-            return f"I couldn't send that email: {exc}"
+            return f"No pude enviar ese correo: {exc}"
     if _NO.match(last):
-        return "Okay, I've discarded that draft."
+        return "De acuerdo, descarté ese borrador."
     return None  # anything else: the draft is dropped and the message handled normally
 
 
@@ -1616,20 +1620,57 @@ _TEXT_CALL_START = re.compile(r"<(tool_call|function=)")
 # word on a GTX 1650), so plain pattern matching is the fast path. Patterns are
 # anchored to the whole sentence: anything longer or compound goes to the cloud.
 _FILLER = re.compile(
-    r"^\W*((hey|ok|okay)\s+)?(ultron\W+)?(please\s+|can you\s+|could you\s+)?|\W*(please|ultron|sir)?\W*$",
+    r"^\W*((hey|ok|okay|oye|hola)\s+)?(ultr[oó]n\W+)?(please\s+|can you\s+|could you\s+|por favor\s+|puedes\s+|podr[ií]as\s+)?|\W*(please|por favor|ultr[oó]n|sir|se[nñ]or)?\W*$",
     re.I,
 )
-_N = r"(\d{1,3})\s*(%|percent)?"
+_N = r"(\d{1,3})\s*(%|percent|por ciento)?"
 _RESTART = {"at": 0.0}  # the desktop app restarts (and reloads code) when this moves
+
+_ES_DAYS = (
+    "lunes",
+    "martes",
+    "miércoles",
+    "jueves",
+    "viernes",
+    "sábado",
+    "domingo",
+)
+_ES_MONTHS = (
+    "",
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+)
+
+
+def _es_time() -> str:
+    now = datetime.now()
+    h = now.hour % 12 or 12
+    suf = "de la mañana" if now.hour < 12 else "de la tarde" if now.hour < 20 else "de la noche"
+    return f"Son las {h}:{now.minute:02d} {suf}."
+
+
+def _es_date() -> str:
+    now = datetime.now()
+    return f"Hoy es {_ES_DAYS[now.weekday()]}, {now.day} de {_ES_MONTHS[now.month]} de {now.year}."
 
 
 def _restart() -> str:
     from ultron import owner_lock
 
     if not owner_lock.allowed("restart"):
-        return "Owner lock is on: only you can restart me. Turn it off in Settings to allow this."
+        return "El bloqueo de propietario está activado: solo tú puedes reiniciarme. Desactívalo en Ajustes."
     _RESTART["at"] = time.time()
-    return "Restarting now. I'll be back in about thirty seconds."
+    return "Reiniciando ahora. Volveré en unos treinta segundos."
 
 
 # Steps that change what's on screen; reads (desktop_elements, browser_read) carry page text.
@@ -1642,17 +1683,19 @@ _NO_CHANGE = "nothing on the page changed"  # desktop_control's click result say
 # A request to act on the PC or a page (not a question): gets task-only context.
 _PC_TASK = re.compile(
     r"\b(click|tap|press|open|close|scroll|type|unmute|mute|select|go back|go to|"
-    r"play|pause|skip|next|previous|like|follow|sort|search|switch|minimi[sz]e|maximi[sz]e)\b",
+    r"play|pause|skip|next|previous|like|follow|sort|search|switch|minimi[sz]e|maximi[sz]e|"
+    r"clic|toca|presiona|abre|abrir|cierra|cerrar|desplaza|escribe|silencia|selecciona|"
+    r"vuelve|ve a|reproduce|pausa|siguiente|anterior|busca|cambia|minimiza|maximiza)\b",
     re.I,
 )
 _ANNOUNCED = re.compile(
-    r"\b(let me|i'?ll|i will|i'?m going to|i am going to|i'?m on it)\b|"
+    r"\b(let me|i'?ll|i will|i'?m going to|i am going to|i'?m on it|d[eé]jame|voy a)\b|"
     r"\b(opening|clicking|going|navigating|searching|typing|pressing|scrolling|launching|"
-    r"starting|playing|loading|switching)\b[^.!?]{0,40}\bnow\b",
+    r"starting|playing|loading|switching|abriendo|haciendo clic|buscando|escribiendo)\b[^.!?]{0,40}\b(now|ahora)\b",
     re.I,
 )
 _CLAIMED_DONE = re.compile(
-    r"\s*(done|all done|it'?s (now )?(open|done)|(i'?ve |i have )?(un)?(mut|click|tapp|open|"
+    r"\s*(done|all done|listo|hecho|todo listo|it'?s (now )?(open|done)|(i'?ve |i have )?(un)?(mut|click|tapp|open|"
     r"press|play|paus|start|launch|clos|scroll|typ|search|select|turn)\w*ed)\b",
     re.I,
 )
@@ -1695,7 +1738,9 @@ def _self_dev_status(m: re.Match[str]) -> tuple[str, dict[str, Any]] | None:
     if not self_dev.activity():
         return None  # nothing of Ultron's running: "status" means something else
     action = (
-        "report" if re.search(r"\b(show|open)\b.*\breport\b", m[0], re.I) else "status"
+        "report"
+        if re.search(r"\b(show|open|muestra|abre)\b.*\b(report|reporte|informe)\b", m[0], re.I)
+        else "status"
     )
     return ("self_dev", {"action": action})
 
@@ -1711,7 +1756,7 @@ _VOICE_SETUP = {"at": 0.0}  # the Ultron window opens its voice setup when this 
 
 def _voice_setup() -> str:
     _VOICE_SETUP["at"] = time.time()
-    return "Opening the voice setup. Read each sentence on screen when you're ready."
+    return "Abriendo la configuración de voz. Lee cada frase en pantalla cuando estés listo."
 
 
 # The Ultron window follows this; "mini": the desktop app floats it small on top.
@@ -1721,21 +1766,21 @@ _VISION = {"at": 0.0, "on": False, "mini": False}
 def _vision(on: bool) -> str:
     _VISION.update(at=time.time(), on=on, mini=False)
     if on:
-        return "Vision mode on. Show me anything and ask."
-    return "Vision mode off."
+        return "Modo visión activado. Muéstrame cualquier cosa y pregunta."
+    return "Modo visión desactivado."
 
 
 def _forget_voice() -> str:
     from ultron import voice_id
 
     if voice_id.forget():
-        return "Done. I'll answer any voice again."
-    return "I haven't learned your voice yet, so there's nothing to forget."
+        return "Listo. Volveré a responder a cualquier voz."
+    return "Aún no he aprendido tu voz, así que no hay nada que olvidar."
 
 
 def _pilot(on: bool) -> str:
     if on and not desktop_control_enabled():
-        return "Pilot mode needs desktop control, which is off or not on Windows here."
+        return "El modo Piloto necesita el control de escritorio de Windows, que está desactivado o no disponible aquí."
     from ultron.server import pilot_mode
 
     return pilot_mode.set_on(on)
@@ -1744,50 +1789,65 @@ def _pilot(on: bool) -> str:
 _INSTANT: list[tuple[re.Pattern[str], Any]] = [
     (
         re.compile(
-            r"(please )?(exit|close|stop|end|leave|turn off|switch off|quit) "
-            r"(the )?pilot( mode)?( please)?[.!]?",
+            r"((please )?(exit|close|stop|end|leave|turn off|switch off|quit) "
+            r"(the )?pilot( mode)?( please)?|"
+            r"(por favor )?(salir del|sal del|cierra el|det[eé]n el|apaga el|desactiva el|termina el) "
+            r"(modo )?piloto( por favor)?)[.!]?",
             re.I,
         ),
         lambda m: _pilot(False),
     ),
     (
         re.compile(
-            r"(please )?((open|start|turn on|switch to|go to|enter) )?(the )?"
-            r"pilot mode( on)?( please)?[.!]?",
+            r"((please )?((open|start|turn on|switch to|go to|enter) )?(the )?"
+            r"pilot mode( on)?( please)?|"
+            r"(por favor )?((abre|inicia|activa|enciende|cambia al|entra al|entra en) )?(el )?"
+            r"modo piloto( por favor)?)[.!]?",
             re.I,
         ),
         lambda m: _pilot(True),
     ),
     (
         re.compile(
-            r"(please )?(exit|close|stop|end|leave|turn off|switch off) "
-            r"(the )?(vision|camera|video) mode( please)?[.!]?",
+            r"((please )?(exit|close|stop|end|leave|turn off|switch off) "
+            r"(the )?(vision|camera|video) mode( please)?|"
+            r"(por favor )?(salir del|sal del|cierra el|apaga el|desactiva el) "
+            r"(modo )?(visi[oó]n|c[aá]mara|video)( por favor)?)[.!]?",
             re.I,
         ),
         lambda m: _vision(False),
     ),
     (
         re.compile(
-            r"(please )?((open|start|turn on|switch to|go to|enter) )?(the )?"
-            r"(vision|camera|video) mode( on)?( please)?[.!]?",
+            r"((please )?((open|start|turn on|switch to|go to|enter) )?(the )?"
+            r"(vision|camera|video) mode( on)?( please)?|"
+            r"(por favor )?((abre|inicia|activa|enciende|entra en) )?(el )?"
+            r"modo (visi[oó]n|c[aá]mara|video)( por favor)?)[.!]?",
             re.I,
         ),
         lambda m: _vision(True),
     ),
     (
-        re.compile(r"(please )?(forget|delete|reset) my voice( please)?[.!]?", re.I),
+        re.compile(
+            r"((please )?(forget|delete|reset) my voice( please)?|"
+            r"(por favor )?(olvida|borra|elimina|restablece) mi voz( por favor)?)[.!]?",
+            re.I,
+        ),
         lambda m: _forget_voice(),
     ),
     (
         re.compile(
-            r"(please )?(learn|train on|record|set up|remember) my voice( please)?[.!]?",
+            r"((please )?(learn|train on|record|set up|remember) my voice( please)?|"
+            r"(por favor )?(aprende|entrena|graba|configura|recuerda) mi voz( por favor)?)[.!]?",
             re.I,
         ),
         lambda m: _voice_setup(),
     ),
     (
         re.compile(
-            r"(please )?(restart|reboot|reload) (yourself|ultron)( please)?", re.I
+            r"((please )?(restart|reboot|reload) (yourself|ultron)( please)?|"
+            r"(por favor )?(rein[ií]ciate|reinicia|recarga)( ultr[oó]n)?( por favor)?)",
+            re.I,
         ),
         lambda m: _restart(),
     ),
@@ -1810,7 +1870,9 @@ _INSTANT: list[tuple[re.Pattern[str], Any]] = [
             r".{0,40}\b(((system|pc|computer|laptop|machine|hardware)('s)? (health )?"
             r"(check|scan|test|diagnostics?|health))|((check|scan|test|diagnose|analy[sz]e)"
             r" (up )?(my |the |your |this )?(whole |full )?(system|pc|computer|laptop"
-            r"|machine|hardware)('s)?( health)?))( please| now| for me| too)?[.!?]?",
+            r"|machine|hardware)('s)?( health)?)|"
+            r"((diagn[oó]stico|revisi[oó]n|salud|estado) (del |de mi )?(sistema|pc|equipo|computadora|laptop))|"
+            r"((revisa|diagnostica|analiza) (mi |el )?(sistema|pc|equipo|computadora|laptop)))( please| now| for me| too| por favor| ahora)?[.!?]?",
             re.I,
         ),
         lambda m: ("self_dev", {"action": "syscheck"}),
@@ -1819,7 +1881,7 @@ _INSTANT: list[tuple[re.Pattern[str], Any]] = [
         # "what's the progress?", "is the test done?", "show me the report"
         re.compile(
             r"(?!.*\b(run|start|begin)\b)"
-            r"(?=.*\b(status|progress|report|how far|done yet|finished|result|percent)\b)"
+            r"(?=.*\b(status|progress|report|how far|done yet|finished|result|percent|progreso|reporte|informe)\b)"
             r".{3,150}",
             re.I | re.S,
         ),
@@ -1873,45 +1935,59 @@ _INSTANT: list[tuple[re.Pattern[str], Any]] = [
     ),
     (
         re.compile(
-            r"(what('?s| is) the )?time( is it)?( now)?|what time is it( now)?|time kya hai",
+            r"((what('?s| is) the )?time( is it)?( now)?|what time is it( now)?|time kya hai|"
+            r"¿?(qu[eé] hora es|dime la hora|la hora)( ahora| por favor)?\??)",
             re.I,
         ),
-        lambda m: f"It's {datetime.now():%I:%M %p}.".replace(" 0", " "),
+        lambda m: _es_time(),
     ),
     (
         re.compile(
-            r"what('?s| is) (the )?(date|day)( today)?|what day is (it|today)|today'?s date",
+            r"(what('?s| is) (the )?(date|day)( today)?|what day is (it|today)|today'?s date|"
+            r"¿?(qu[eé] (fecha|d[ií]a) es( hoy)?|fecha de hoy|dime la fecha)\??)",
             re.I,
         ),
-        lambda m: f"Today is {datetime.now():%A, %d %B %Y}.",
-    ),
-    (
-        re.compile(rf"(set )?(the )?volume (to |at )?{_N}", re.I),
-        lambda m: ("media_control", {"action": "set_volume", "level": int(m.group(4))}),
+        lambda m: _es_date(),
     ),
     (
         re.compile(
-            r"(turn )?(the )?volume (up|down)|(increase|raise) (the )?volume|(decrease|lower|reduce) (the )?volume",
+            rf"((set )?(the )?volume (to |at )?{_N}|(pon|ajusta|ponme)?\s*(el )?volumen (a |al |en )?{_N})",
+            re.I,
+        ),
+        lambda m: (
+            "media_control",
+            {"action": "set_volume", "level": int(m.group(5) or m.group(10))},
+        ),
+    ),
+    (
+        re.compile(
+            r"(turn )?(the )?volume (up|down)|(increase|raise) (the )?volume|(decrease|lower|reduce) (the )?volume|"
+            r"(sube|subir|aumenta|baja|bajar|reduce) (el )?volumen",
             re.I,
         ),
         lambda m: (
             "media_control",
             {
                 "action": "volume_down"
-                if re.search(r"down|decrease|lower|reduce", m.group(0), re.I)
+                if re.search(r"down|decrease|lower|reduce|baja|bajar", m.group(0), re.I)
                 else "volume_up"
             },
         ),
     ),
     (
-        re.compile(r"(un)?mute( the)?( sound| audio| volume)?", re.I),
+        re.compile(
+            r"(un)?mute( the)?( sound| audio| volume)?|"
+            r"(silencia|silenciar|quita el silencio|quitar silencio|pon silencio)( el)?( sonido| audio| volumen)?",
+            re.I,
+        ),
         lambda m: ("media_control", {"action": "mute"}),
     ),
     (
         # The media key also pauses a web video with sound (YouTube, a Facebook reel).
         re.compile(
-            r"(pause|play|resume|unpause)( it| this| that| the)?"
-            r"( music| song| video| media| reel)?( again)?",
+            r"((pause|play|resume|unpause)( it| this| that| the)?"
+            r"( music| song| video| media| reel)?( again)?|"
+            r"(pausa|pausar|reproduce|reproducir|reanuda|reanudar)( la| el)?( m[uú]sica| canci[oó]n| video| v[ií]deo)?)",
             re.I,
         ),
         lambda m: ("media_control", {"action": "play_pause"}),
@@ -1920,33 +1996,47 @@ _INSTANT: list[tuple[re.Pattern[str], Any]] = [
         # A plain scroll needs no model round (Open Skydive's instant grammar too).
         # ponytail: the browser; the model still handles "scroll to the comments".
         re.compile(
-            r"(scroll|go|move|page)( the page)? (down|up)( a bit| a little| more| again)?",
+            r"((scroll|go|move|page)( the page)? (down|up)( a bit| a little| more| again)?|"
+            r"(baja|sube|desplaza hacia (abajo|arriba))( la p[aá]gina)?( un poco| m[aá]s)?)",
             re.I,
         ),
         lambda m: (
             "desktop_keys",
-            {"keys": "page" + m.group(3).lower(), "app": "Edge"},
+            {
+                "keys": "pageup"
+                if re.search(r"\b(up|sube|arriba)\b", m.group(0), re.I)
+                else "pagedown",
+                "app": "Edge",
+            },
         ),
     ),
     (
-        re.compile(r"((switch|go) to )?(the )?(next|previous|last) tab", re.I),
+        re.compile(
+            r"(((switch|go) to )?(the )?(next|previous|last) tab|"
+            r"((cambia|ve) a )?(la )?(siguiente|anterior) pesta[nñ]a|pesta[nñ]a (siguiente|anterior))",
+            re.I,
+        ),
         lambda m: (
             "desktop_keys",
             {
                 "keys": "ctrl+tab"
-                if m.group(4).lower() == "next"
+                if re.search(r"\b(next|siguiente)\b", m.group(0), re.I)
                 else "ctrl+shift+tab",
                 "app": "Edge",
             },
         ),
     ),
     (
-        re.compile(r"go (back|forward)( a page| one page)?|(previous|next) page", re.I),
+        re.compile(
+            r"(go (back|forward)( a page| one page)?|(previous|next) page|"
+            r"(vuelve|ir|ve) (atr[aá]s|adelante)|p[aá]gina (anterior|siguiente))",
+            re.I,
+        ),
         lambda m: (
             "desktop_keys",
             {
                 "keys": "alt+left"
-                if (m.group(1) or m.group(3)).lower() in ("back", "previous")
+                if re.search(r"\b(back|previous|atr[aá]s|anterior)\b", m.group(0), re.I)
                 else "alt+right",
                 "app": "Edge",
             },
@@ -1954,51 +2044,66 @@ _INSTANT: list[tuple[re.Pattern[str], Any]] = [
     ),
     (
         re.compile(
-            r"(next|skip)( the)?( song| track| video)?|play (the )?next( song| track)?",
+            r"((next|skip)( the)?( song| track| video)?|play (the )?next( song| track)?|"
+            r"(siguiente|salta|saltar)( la| el)?( canci[oó]n| pista| video| v[ií]deo)?)",
             re.I,
         ),
         lambda m: ("media_control", {"action": "next"}),
     ),
     (
         re.compile(
-            r"(previous|last)( song| track| video)|play (the )?previous( song| track)?",
+            r"((previous|last)( song| track| video)|play (the )?previous( song| track)?|"
+            r"(canci[oó]n|pista|video|v[ií]deo) anterior|anterior (canci[oó]n|pista|video|v[ií]deo))",
             re.I,
         ),
         lambda m: ("media_control", {"action": "previous"}),
     ),
     (
-        re.compile(rf"(set )?(the )?(screen )?brightness (to |at )?{_N}", re.I),
-        lambda m: ("set_brightness", {"level": int(m.group(5))}),
+        re.compile(
+            rf"((set )?(the )?(screen )?brightness (to |at )?{_N}|"
+            rf"(pon|ajusta)?\s*(el )?brillo (de la pantalla )?(a |al |en )?{_N})",
+            re.I,
+        ),
+        lambda m: (
+            "set_brightness",
+            {"level": int(m.group(6) or m.group(12))},
+        ),
     ),
     (
-        re.compile(r"lock (my |the )?(pc|computer|laptop|screen|system)", re.I),
+        re.compile(
+            r"(lock (my |the )?(pc|computer|laptop|screen|system)|"
+            r"bloquea(r)? (mi |la |el )?(pc|computadora|laptop|pantalla|equipo|sistema))",
+            re.I,
+        ),
         lambda m: ("lock_pc", {}),
     ),
     (
         re.compile(
-            r"(what('?s| is) on|describe|read|look at|check) (my |the )?screen( right now| now)?"
-            r"|what am i (looking at|seeing)( right now)?",
+            r"((what('?s| is) on|describe|read|look at|check) (my |the )?screen( right now| now)?"
+            r"|what am i (looking at|seeing)( right now)?|"
+            r"¿?(qu[eé] hay en|describe|lee|mira|revisa) (mi |la )?pantalla( ahora)?\??)",
             re.I,
         ),
-        lambda m: ("read_screen", {"question": "What is on this screen?"}),
+        lambda m: ("read_screen", {"question": "¿Qué hay en esta pantalla?"}),
     ),
     (
-        # A short request for the humanoid look ("change to humanoid", "humanoid mode", "turn off
-        # sentinel", "back to the orb"); questions and "a human version of this email" go to the model.
+        # A short request for the humanoid look ("change to humanoid", "modo humanoide", "volver al orbe")
         re.compile(
-            r"(?!.*\b(what|why|how|who|when|is|are|does|do|can|explain|tell me about)\b)"
-            r"(?=.*\b(sentinel|humanoid|hologram|orb|human (form|version(?! (of|for)\b)|mode|look|avatar))\b)"
-            r"(?=.*(\b(switch|change|show|turn|go|be|become|back|activate|enable|disable|use|bring|swap|toggle|hide)\b"
-            r"|\b(sentinel|humanoid|hologram|orb) (mode|look|form|version|avatar)\b"
+            r"(?!.*\b(what|why|how|who|when|is|are|does|do|can|explain|tell me about|qu[eé]|por qu[eé]|c[oó]mo|qui[eé]n|cu[aá]ndo|explica)\b)"
+            r"(?=.*\b(sentinel|centinela|humanoid|humanoide|hologram|holograma|orb|orbe|human (form|version(?! (of|for)\b)|mode|look|avatar)|forma humana|modo humano)\b)"
+            r"(?=.*(\b(switch|change|show|turn|go|be|become|back|activate|enable|disable|use|bring|swap|toggle|hide|"
+            r"cambia|muestra|activa|desactiva|vuelve|volver|pon|usa|oculta)\b"
+            r"|\b(sentinel|centinela|humanoid|humanoide|hologram|holograma|orb|orbe) (mode|look|form|version|avatar)\b"
+            r"|\bmodo (centinela|humanoide|holograma|orbe|humano)\b"
             r"|\bhuman (mode|look|form|avatar)\b"
-            r"|^\W*((ultron|please) )*(the )?(sentinel|humanoid|hologram|orb)\W*$)).{0,70}",
+            r"|^\W*((ultr[oó]n|please|por favor) )*(the |el )?(sentinel|centinela|humanoid|humanoide|hologram|holograma|orb|orbe)\W*$)).{0,70}",
             re.I,
         ),
         lambda m: (
             "sentinel_mode",
             {
                 "on": not re.search(
-                    r"\b(off|close|stop|exit|quit|leave|disable|deactivate|hide|back)\b|\borb\b",
+                    r"\b(off|close|stop|exit|quit|leave|disable|deactivate|hide|back|apaga|cierra|desactiva|oculta|vuelve|volver)\b|\b(orb|orbe)\b",
                     m.group(0),
                     re.I,
                 )
@@ -2006,7 +2111,10 @@ _INSTANT: list[tuple[re.Pattern[str], Any]] = [
         ),
     ),
     (
-        re.compile(r"(open|launch|start) ([a-z][a-z ]{1,30})", re.I),
+        re.compile(
+            r"(open|launch|start|abre|abrir|ejecuta|inicia)\s+(?:el\s+|la\s+)?([a-záéíóúüñ][a-záéíóúüñ ]{1,30})",
+            re.I,
+        ),
         lambda m: ("open_app", {"name": m.group(2).strip()}),
     ),
 ]
@@ -2036,7 +2144,7 @@ def _instant(conv: str, said: str) -> str | None:
                 return None
         result = _run_tool(conv, name, args, said)
         if name == "desktop_keys" and result.startswith("Pressed"):
-            return "Done."  # not the whole window title, out loud
+            return "Listo."  # not the whole window title, out loud
         return _FINAL.pop(conv, result)  # read_screen's private answer
     return None
 
@@ -2055,11 +2163,11 @@ _HEARD_FIXES = [
         re.compile(r"\b(?:sentinal|centinel|centennial|sentinel's)\b(?=\s+mode)", re.I),
         "sentinel",
     ),
-    # A spoken file name: the recognizer writes "config dot ts" or "config period ts",
+    # A spoken file name: the recognizer writes "config dot ts" or "config punto ts",
     # and no tool can act on either (#237).
     (
         re.compile(
-            r"\b([a-z_][\w-]*)\s+(?:dot|period|point)\s+"
+            r"\b([a-z_][\w-]*)\s+(?:dot|period|point|punto)\s+"
             r"(ts|tsx|js|jsx|py|json|md|txt|html|css|ya?ml|toml|cfg|ini|sh|rs|go|java|cs)"
             r"\b",
             re.I,
@@ -2079,50 +2187,63 @@ def _fix_heard(text: str) -> str:
 # stale prices) instead of calling its tools, so fetch the data first and hand it
 # over. ponytail: keyword heuristic; the model can still call tools for anything missed.
 _WEATHER_Q = re.compile(
-    r"\b(?:weather|temperature|forecast|raining|humidity)\b.*?\b(?:in|at|for|of)\s+([^?!.]+)",
+    r"\b(?:weather|temperature|forecast|raining|humidity|clima|tiempo|temperatura|pron[oó]stico|lluvia|lloviendo|humedad)\b.*?\b(?:in|at|for|of|en|de|para)\s+([^?!.]+)",
     re.I,
 )
 _LIVE_Q = re.compile(
     r"\b(latest|current(?:ly)?|today'?s?|tonight|tomorrow|yesterday|this (?:week|month|year)"
     r"|right now|news|headlines?|price|cost|rate|stocks?|shares?|score|won|winner|results?"
     r"|election|weather|temperature|forecast|who is|who's|who was|who won|when is|when did"
-    r"|when was|where is|how much|how many)\b",
+    r"|when was|where is|how much|how many|"
+    r"[uú]ltim[oa]s?|actual(?:mente)?|hoy|esta noche|ma[nñ]ana|ayer|esta semana|este mes|este a[nñ]o|"
+    r"ahora mismo|noticias|titulares?|precio|costo|cotizaci[oó]n|d[oó]lar|acciones|marcador|gan[oó]|"
+    r"ganador|resultados?|elecciones|clima|temperatura|pron[oó]stico|qui[eé]n es|qui[eé]n gan[oó]|"
+    r"cu[aá]ndo es|d[oó]nde est[aá]|cu[aá]nto cuesta)\b",
     re.I,
 )
 _ASK = re.compile(
-    r"^\W*((hey|ok|okay)\s+)?((ultron|ultron)\W+)?((can|could|would|will) you\s+|please\s+)*"
-    r"((tell|show|give) me|let me know|find( out)?|check|look up|search( for| the web for)?)?\s*",
+    r"^\W*((hey|ok|okay|oye|hola)\s+)?((ultr[oó]n)\W+)?((can|could|would|will) you\s+|please\s+|puedes\s+|podr[ií]as\s+|por favor\s+)*"
+    r"((tell|show|give) me|let me know|find( out)?|check|look up|search( for| the web for)?|"
+    r"dime|mu[eé]strame|dame|busca( en internet| en la web)?|revisa|averigua)?\s*",
     re.I,
 )
 # Questions about the user, this PC or Ultron's own tools are not web questions.
 _PERSONAL = re.compile(
     r"\b(my|me|mine|i|i'?m|you|your|yourself|remind\w*|remember|e-?mails?|mail|inbox|"
     r"calendar|meetings?|screen|pc|computer|laptop|battery|cpu|disk|apps?|open|close|"
-    r"bug bounty|time is it|the time|date today)\b",
+    r"bug bounty|time is it|the time|date today|"
+    r"mi|mis|m[ií]o|yo|t[uú]|tu|tus|recu[eé]rdame|recuerda|recordatorio|correo|bandeja|"
+    r"calendario|reuniones?|pantalla|computadora|equipo|bater[ií]a|disco|abre|abrir|cierra|cerrar|"
+    r"qu[eé] hora|la hora|qu[eé] fecha|qu[eé] d[ií]a)\b",
     re.I,
 )
 
 
 # "in Edge", "on that page": the user's own browser window, read before the model
 # answers, so a small model never reaches for a Google search or its own browser.
-_ULTRON_BROWSER = re.compile(r"\b(your|ultron'?s?) (own )?browser\b", re.I)
+_ULTRON_BROWSER = re.compile(
+    r"\b(your|ultron'?s?) (own )?browser\b|\b(tu|el) (propio )?navegador( de ultr[oó]n)?\b",
+    re.I,
+)
 # A follow-up about that page ("click discussions") once the talk is about it.
 _PAGE_ACT = re.compile(
-    r"\b(click|press|open|read|scroll|check|see|look|tab|link|button|page|select|go back)\b",
+    r"\b(click|press|open|read|scroll|check|see|look|tab|link|button|page|select|go back|"
+    r"clic|presiona|abre|lee|desplaza|revisa|mira|pesta[nñ]a|enlace|bot[oó]n|p[aá]gina|selecciona|vuelve)\b",
     re.I,
 )
 _QUESTION = re.compile(
-    r"(what|who|whom|whose|when|where|why|how|is|are|was|were|do|does|did|can|could|"
-    r"will|would|should|tell)\b",
+    r"¿?(what|who|whom|whose|when|where|why|how|is|are|was|were|do|does|did|can|could|"
+    r"will|would|should|tell|qu[eé]|qui[eé]n|cu[aá]ndo|d[oó]nde|por qu[eé]|c[oó]mo|es|son|dime)\b",
     re.I,
 )
 # "open chrome" launches the browser; it's not about the page inside it.
 _LAUNCH_BROWSER = re.compile(
-    r"(open|launch|start)( up)? (microsoft )?(edge|chrome)( browser)?", re.I
+    r"(open|launch|start|abre|abrir|inicia)( up)? (microsoft )?(edge|chrome)( browser| navegador)?",
+    re.I,
 )
 _OWN_PAGE = re.compile(
-    r"\b(edge|chrome)\b|\bmy (web ?)?browser\b|"
-    r"\b(this|that|the|current|open|same)\s+(\w+\s+)?page\b|\balready open\b",
+    r"\b(edge|chrome)\b|\b(my|mi) (web ?)?(browser|navegador)\b|"
+    r"\b(this|that|the|current|open|same|esta|esa|la)\s+(\w+\s+)?(page|p[aá]gina)\b|\b(already open|ya abierta)\b",
     re.I,
 )
 
@@ -2820,10 +2941,10 @@ def _explain_brain_error(exc: Exception) -> dict[str, Any]:
     status = _error_status(exc)
     cause = "error"
     message = (
-        "Sorry, something went wrong there. The details are in the error report "
-        "and in desktop-services.log."
+        "Lo siento, algo salió mal. Los detalles están en el informe de error "
+        "y en desktop-services.log."
     )
-    steps = ["uv run ultron doctor --try", "Desktop Services log: desktop-services.log"]
+    steps = ["uv run ultron doctor --try", "Registro de servicios: desktop-services.log"]
     if isinstance(exc, _NoBrain):
         cause = "setup" if exc.setup else "no-brain"
         message = str(exc)
@@ -2831,39 +2952,39 @@ def _explain_brain_error(exc: Exception) -> dict[str, Any]:
     elif status in (401, 403):
         cause = "setup"
         message = (
-            "My AI provider didn't accept the key. Check it in cloud-keys.env "
-            "and restart me."
+            "Mi proveedor de IA no aceptó la clave. Revísala en cloud-keys.env "
+            "y reiníciame."
         )
         steps = [SETUP_HINT, "uv run ultron doctor"]
     elif status == 429:
         cause = "rate-limit"
         message = (
-            "I've reached my AI provider's usage limit. Wait a few minutes, then "
-            "try again."
+            "Alcancé el límite de uso de mi proveedor de IA. Espera unos minutos "
+            "e intenta de nuevo."
         )
-        steps = ["Wait a few minutes, then try again", "uv run ultron doctor --try"]
+        steps = ["Espera unos minutos e intenta de nuevo", "uv run ultron doctor --try"]
     elif status == 404:
         cause = "not-found"
         message = (
-            f"My AI provider doesn't have the model I'm set to use ({model}). "
-            "Check ULTRON_BRAIN_MODEL and ULTRON_API_BASE in cloud-keys.env."
+            f"Mi proveedor de IA no tiene el modelo configurado ({model}). "
+            "Revisa ULTRON_BRAIN_MODEL y ULTRON_API_BASE en cloud-keys.env."
         )
         steps = [SETUP_HINT, "uv run ultron doctor"]
     elif status >= 500:
         cause = "overloaded"
         message = (
-            f"My AI provider is overloaded right now (HTTP {status}). Try again in "
-            "a moment."
+            f"Mi proveedor de IA está sobrecargado ahora mismo (HTTP {status}). "
+            "Intenta de nuevo en un momento."
         )
-        steps = ["Wait a moment, then try again", "uv run ultron doctor"]
+        steps = ["Espera un momento e intenta de nuevo", "uv run ultron doctor"]
     elif isinstance(exc, httpx.InvalidURL):
         cause = "bad-url"
         message = (
-            "The model URL in my settings is not a valid address (it may be missing "
-            "http:// or https://)."
+            "La URL del modelo en mi configuración no es válida (puede faltar "
+            "http:// o https://)."
         )
         steps = [
-            "Set OLLAMA_HOST=http://localhost:11434 in ~/.openjarvis/cloud-keys.env",
+            "Configura OLLAMA_HOST=http://localhost:11434 en ~/.openjarvis/cloud-keys.env",
             "uv run ultron doctor",
         ]
     elif isinstance(exc, (*_UNREACHABLE, TimeoutError)):
@@ -2871,12 +2992,12 @@ def _explain_brain_error(exc: Exception) -> dict[str, Any]:
         # The provider's name, never its address: this sentence is spoken, and a base
         # URL can carry a login. LOCAL_URL is the loopback Ollama, safe to name.
         message = (
-            f"I can't reach my AI brain ({provider}). Check the network, or start "
-            f"Ollama at {LOCAL_URL} to use the offline model."
+            f"No puedo conectar con mi cerebro de IA ({provider}). Revisa tu red o "
+            f"inicia Ollama en {LOCAL_URL} para usar el modelo sin conexión."
         )
         steps = [
             "uv run ultron doctor --try",
-            f"Check Ollama is running at {LOCAL_URL}",
+            f"Verifica que Ollama esté activo en {LOCAL_URL}",
         ]
     return {
         "cause": cause,

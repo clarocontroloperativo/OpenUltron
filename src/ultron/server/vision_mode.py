@@ -47,13 +47,13 @@ CLOUD = [
 
 PROMPT = (
     "You are the eyes of a voice assistant, looking through the user's webcam. "
-    'The user said: "{q}". Answer what they asked from the image, directly. '
+    'The user said: "{q}". Answer what they asked from the image, directly and in Spanish. '
     "Name objects and products exactly (brand, model, size, colour, any text "
     "you can read). When asked, estimate amounts and calories, say if food looks "
     "cooked or raw, translate text, name plant pests or diseases with the fix, "
     "and judge what the person is doing with their face, hands or "
     "body (makeup, posture, form) and how to do it better. Say clearly when you "
-    "can't tell. Under 120 words, plain text."
+    "can't tell. Under 120 words, plain text in Spanish."
 )
 
 
@@ -88,7 +88,7 @@ def look(
     from ultron.server.cloud_router import _load_keys
 
     b64 = jpeg_b64(image)
-    text = prompt or PROMPT.format(q=question.strip()[:400] or "What do you see?")
+    text = prompt or PROMPT.format(q=question.strip()[:400] or "¿Qué ves?")
     keys = _load_keys()
     for base, key_name, model in sorted(CLOUD, key=lambda c: prefer not in c[2]):
         key = keys.get(key_name) or os.environ.get(key_name)
@@ -147,13 +147,17 @@ def look(
 
 # PC commands are about the screen, not the camera: skip the look and its seconds.
 _COMMAND = re.compile(
-    r"\s*(please\s+|can you\s+|could you\s+|now\s+)?"
+    r"\s*(please\s+|can you\s+|could you\s+|now\s+|por favor\s+|puedes\s+|podr[ií]as\s+|ahora\s+)?"
     r"(open|click|close|type|press|go to|navigate|search|scroll|play|pause|launch|"
-    r"start|switch|minimi[sz]e|maximi[sz]e|select|log ?in|sign ?in)\b",
+    r"start|switch|minimi[sz]e|maximi[sz]e|select|log ?in|sign ?in|"
+    r"abre|abrir|haz clic|cierra|cerrar|escribe|escribir|presiona|ve a|navega|busca|buscar|"
+    r"desplaza|reproduce|pausa|inicia|iniciar|cambia|minimiza|maximiza|selecciona|inicia sesi[oó]n)\b",
     re.I,
 )
 _ABOUT_VIEW = re.compile(
-    r"\b(this|these|that one|holding|camera|see|look|wearing|my (face|hand))\b", re.I
+    r"\b(this|these|that one|holding|camera|see|look|wearing|my (face|hand)|"
+    r"esto|estos|esa|ese|sosteniendo|c[aá]mara|ves|mira|llevo|mi (cara|rostro|mano))\b",
+    re.I,
 )
 
 

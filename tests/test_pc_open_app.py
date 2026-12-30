@@ -27,7 +27,7 @@ def test_mac_opens_installed_apps_without_startfile(monkeypatch, tmp_path):
     chrome = pc_control.run("open_app", {"name": "Chrome"}, "open chrome")
     spotify = pc_control.run("open_app", {"name": "Spotify"}, "open spotify")
 
-    assert (chrome, spotify) == ("Opened Google Chrome.", "Opened Spotify.")
+    assert (chrome, spotify) == ("Abierto Google Chrome.", "Abierto Spotify.")
     assert opened == [
         str(tmp_path / "Google Chrome.app"),
         str(tmp_path / "Spotify.app"),
@@ -46,11 +46,11 @@ def test_mac_prefers_whole_words_then_the_shortest_name(monkeypatch, tmp_path):
     )
 
     assert (
-        pc_control.run("open_app", {"name": "Codex"}, "open codex") == "Opened Codex."
+        pc_control.run("open_app", {"name": "Codex"}, "open codex") == "Abierto Codex."
     )
     assert (
         pc_control.run("open_app", {"name": "Code"}, "open code")
-        == "Opened Visual Studio Code."
+        == "Abierto Visual Studio Code."
     )
 
 
@@ -65,7 +65,7 @@ def test_mac_names_an_app_the_model_heard_from_the_alias_list_too(
         pc_control.run(
             "open_app", {"name": "the Edge browser"}, "open the edge browser"
         )
-        == "Opened Microsoft Edge."
+        == "Abierto Microsoft Edge."
     )
     assert opened == [str(tmp_path / "Microsoft Edge.app")]
 
@@ -76,7 +76,7 @@ def test_mac_unknown_app_is_not_reported_as_opened(monkeypatch, tmp_path):
     out = pc_control.run("open_app", {"name": "Zork"}, "open zork")
 
     assert (
-        out.startswith("I couldn't find an app called Zork") and "Start Menu" not in out
+        out.startswith("No encontré una aplicación llamada Zork") and "Menú Inicio" not in out
     )
     assert opened == []
 
@@ -121,5 +121,5 @@ def test_mac_programs_ask_before_running(monkeypatch, tmp_path):
     monkeypatch.setattr(assistant_tools, "open_path", lambda target: None)
     assert (
         assistant_tools.run("open_file", {"number": 1}, "open file 1")
-        == "Opened notes.txt."
+        == "Abierto notes.txt."
     )

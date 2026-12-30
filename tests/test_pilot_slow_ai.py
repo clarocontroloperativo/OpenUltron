@@ -130,8 +130,8 @@ def test_cloud_failure_falls_back_to_the_local_model(ai, monkeypatch):
 @pytest.mark.parametrize(
     ("code", "expected"),
     [
-        (401, "didn't accept the key"),
-        (429, "usage limit"),
+        (401, "no aceptó la clave"),
+        (429, "límite de uso"),
     ],
 )
 def test_a_rejected_key_is_not_worded_as_a_missing_offline_model(
@@ -154,7 +154,7 @@ def test_a_rejected_key_is_not_worded_as_a_missing_offline_model(
 
 @pytest.mark.parametrize(
     ("code", "expected"),
-    [(401, "didn't accept the key"), (429, "usage limit")],
+    [(401, "no aceptó la clave"), (429, "límite de uso")],
 )
 def test_a_slow_offline_model_does_not_hide_the_providers_reason(
     ai, monkeypatch, code, expected
@@ -183,7 +183,7 @@ def test_a_wrong_google_key_is_called_a_wrong_key(monkeypatch):
     monkeypatch.setenv("ULTRON_PROVIDER", "gemini")
     headers = {"Authorization": "Bearer k"}
     monkeypatch.setattr(b, "_endpoint", lambda m: ("https://ai.test/v1", headers, m))
-    with pytest.raises(b._NoBrain, match="gemini didn't accept the key"):
+    with pytest.raises(b._NoBrain, match="gemini no aceptó la clave"):
         list(pm._stream([]))
 
 

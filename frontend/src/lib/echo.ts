@@ -37,7 +37,7 @@ export function isBargeIn(heard: string, speaking: string): boolean {
 
 /** Saying just one of these while Ultron is thinking or speaking stops it. */
 export const STOP_WORDS =
-  /^\s*(ok(ay)?\s+)?((ultron|ultron)\s+)?(stop|wait|hold on|enough|shut up|quiet|ruko|bas|chup)\b[\s.!,]*(ultron|ultron|please)?[\s.!]*$/i;
+  /^\s*(ok(ay)?\s+)?((ultr[oó]n)\s+)?(stop|wait|hold on|enough|shut up|quiet|ruko|bas|chup|para|detente|det[eé]n|espera|basta|silencio|c[aá]llate|cancela|cancelar)\b[\s.!,]*(ultr[oó]n|please|por favor)?[\s.!]*$/i;
 
 /**
  * Whether live recognition text should cut Ultron off now. Stop words work

@@ -39,19 +39,19 @@ describe('shouldAutoStartMic', () => {
 describe('transcriptStandbyHint', () => {
   it('explains Space and Hands-free when hands-free is off', () => {
     const hint = transcriptStandbyHint(false, false);
-    expect(hint).toContain('Space');
-    expect(hint).toContain('Hands-free');
+    expect(hint).toContain('Espacio');
+    expect(hint).toContain('Manos libres');
   });
 
   it('tells the user they can speak anytime when hands-free is on without wake word', () => {
     const hint = transcriptStandbyHint(true, false);
-    expect(hint).toContain('Hands-free is on');
-    expect(hint).toContain('without pressing Space');
+    expect(hint).toContain('Manos libres activado');
+    expect(hint).toContain('sin presionar Espacio');
   });
 
   it('reminds the user to say Ultron when wake word is also enabled', () => {
     const hint = transcriptStandbyHint(true, true);
-    expect(hint).toContain('Hands-free is on');
+    expect(hint).toContain('Manos libres activado');
     expect(hint).toContain('Ultron');
   });
 });

@@ -250,7 +250,7 @@ def test_server_wont_run_a_spoken_yes_without_a_matching_owner_check(monkeypatch
     app.include_router(ultron_brain.ultron_router)
     c = TestClient(app, base_url="http://127.0.0.1")
     stamps = itertools.count(time.time())
-    refused = "couldn't confirm that was your voice"
+    refused = "No pude confirmar que fuera tu voz"
 
     def draft(conv="voice"):  # an unknown module, so an accepted yes runs nothing
         ultron_brain._DRAFTS[conv] = {
@@ -282,13 +282,13 @@ def test_server_wont_run_a_spoken_yes_without_a_matching_owner_check(monkeypatch
         refused in plain["text"] and plain["draft_pending"]
     )  # the non-stream route too
     assert "voice" in ultron_brain._DRAFTS
-    assert say("yes") == "That action is disabled."  # typed: no voice to check
+    assert say("yes") == "Esa acción está desactivada."  # typed: no voice to check
 
     # A match for this conversation's pending action vouches for one answer.
     draft()
     owner_heard()
     same = dict(ultron_brain._DRAFTS["voice"])
-    assert say("yes", spoken=True) == "That action is disabled."
+    assert say("yes", spoken=True) == "Esa acción está desactivada."
 
     # ...only once: with the very same action pending again, the used match is gone.
     ultron_brain._DRAFTS["voice"] = same
@@ -308,14 +308,14 @@ def test_server_wont_run_a_spoken_yes_without_a_matching_owner_check(monkeypatch
 
     # Declining always goes through, voice confirmed or not.
     draft()
-    assert say("no", spoken=True) == "Okay, cancelled."
+    assert say("no", spoken=True) == "De acuerdo, cancelado."
     draft()
-    assert say("cancel that", spoken=True) == "Okay, cancelled."
+    assert say("cancel that", spoken=True) == "De acuerdo, cancelado."
 
     # Voice ID off: nothing to check.
     draft()
     monkeypatch.setattr(voice_id, "active", lambda: False)
-    assert say("yes", spoken=True) == "That action is disabled."
+    assert say("yes", spoken=True) == "Esa acción está desactivada."
 
 
 def test_desktop_drops_a_heard_command_that_is_not_the_owners(monkeypatch):

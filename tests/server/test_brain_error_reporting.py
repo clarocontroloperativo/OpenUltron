@@ -34,7 +34,7 @@ def test_explain_auth_error_from_the_status(
     monkeypatch.setenv("ULTRON_PROVIDER", "custom")
     detail = b._explain_brain_error(_status_error(401, "Unauthorized"))
     assert detail["cause"] == "setup"
-    assert "didn't accept the key" in detail["message"]
+    assert "no aceptó la clave" in detail["message"]
     assert "cloud-keys.env" in detail["message"]
     assert "uv run ultron doctor" in detail["steps"]
     assert detail["provider"] == "custom"
@@ -44,7 +44,7 @@ def test_explain_rate_limit_error_without_claiming_a_fallback() -> None:
     """Item 4: a 429 is about the limit, not about a local fallback that never ran."""
     detail = b._explain_brain_error(_status_error(429, "Too Many Requests"))
     assert detail["cause"] == "rate-limit"
-    assert "usage limit" in detail["message"]
+    assert "límite de uso" in detail["message"]
     assert "fallback" not in detail["message"].lower()
     assert "local model" not in detail["message"].lower()
 
@@ -62,7 +62,7 @@ def test_explain_not_found_error_names_the_configured_model(
 def test_explain_overloaded_provider() -> None:
     detail = b._explain_brain_error(_status_error(503, "Service Unavailable"))
     assert detail["cause"] == "overloaded"
-    assert "overloaded" in detail["message"]
+    assert "sobrecargado" in detail["message"]
 
 
 def test_explain_connection_error(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -71,7 +71,7 @@ def test_explain_connection_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ULTRON_API_BASE", "https://user:hunter2@api.moonshot.ai/v1")
     detail = b._explain_brain_error(httpx.ConnectError("connect timeout"))
     assert detail["cause"] == "connection"
-    assert "can't reach" in detail["message"]
+    assert "No puedo conectar" in detail["message"]
     assert "custom" in detail["message"]
     assert "api.moonshot.ai" not in detail["message"]
     assert "hunter2" not in detail["message"]
@@ -82,7 +82,7 @@ def test_explain_bad_url_error() -> None:
     exc = httpx.InvalidURL("Invalid URL '0.0.0.0:11434': missing an 'http://'")
     detail = b._explain_brain_error(exc)
     assert detail["cause"] == "bad-url"
-    assert "not a valid address" in detail["message"]
+    assert "no es válida" in detail["message"]
 
 
 def test_explain_nobrain_keeps_its_message() -> None:
@@ -144,7 +144,7 @@ def test_an_unexpected_error_is_not_shown_or_spoken() -> None:
     detail = b._explain_brain_error(RuntimeError("bad thing C:/Users/me/x.py"))
     assert detail["cause"] == "error"
     assert "C:/Users/me" not in detail["message"]
-    assert "Sorry, something went wrong there" in detail["message"]
+    assert "Lo siento, algo salió mal" in detail["message"]
     assert "bad thing C:/Users/me/x.py" in detail["error"]
 
 

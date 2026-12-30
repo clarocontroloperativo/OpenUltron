@@ -39,8 +39,9 @@ it.each([
   ['when I get home, turn on the flashlight and play music', "I'm home", ['turn on the flashlight', 'play music']],
   ['when I go to bed mute and wake me up at 7', 'good night', ['mute', 'wake me up at 7']],
   ['when I’m home, volume 60', "I'm home", ['volume 60']],
+  ['cuando diga hora de cine, volumen 40 y abre YouTube', 'hora de cine', ['volumen 40', 'abre YouTube']],
 ])('saves "%s"', async (text, say, steps) => {
-  expect(await routineCommand(text)).toMatch(/^Saved\./);
+  expect(await routineCommand(text)).toMatch(/^Guardada\./);
   expect(routines()).toEqual([{ say, steps }]);
   expect(phone.ran).toEqual([]); // saving does nothing yet
 });
@@ -53,14 +54,14 @@ it('does the steps in order when you say the phrase, however it is written', asy
 });
 
 it('opens the app last, and only one', async () => {
-  expect(await routineCommand('when I say drive, open Maps and volume 80')).toContain('volume 80 and open Maps');
-  expect(await routineCommand('when I say two, open Maps and open Spotify')).toMatch(/one app/);
+  expect(await routineCommand('when I say drive, open Maps and volume 80')).toContain('volume 80 y open Maps');
+  expect(await routineCommand('when I say two, open Maps and open Spotify')).toMatch(/solo puede abrir una app/);
   expect(routines()).toHaveLength(1);
 });
 
 it('says which step failed and does the others', async () => {
   await routineCommand('when I say movie time, open Netflix and mute');
-  expect(await routineCommand('movie time')).toBe('volume. I couldn’t do this: open Netflix.');
+  expect(await routineCommand('movie time')).toBe('volume. No pude hacer esto: open Netflix.');
 });
 
 it('stops when you speak again', async () => {
@@ -70,21 +71,21 @@ it('stops when you speak again', async () => {
 });
 
 it('lists, explains, changes and deletes them', async () => {
-  expect(await routineCommand('what are my routines?')).toMatch(/no routines yet/);
+  expect(await routineCommand('what are my routines?')).toMatch(/Todavía no tienes rutinas/);
   await routineCommand('when I say movie time, mute');
-  expect(await routineCommand('when I say Movie time, volume 30')).toMatch(/^Changed\./);
+  expect(await routineCommand('when I say Movie time, volume 30')).toMatch(/^Actualizada\./);
   await routineCommand('when I say good night, mute');
-  expect(await routineCommand('show my routines')).toBe('You have 2 routines: “Movie time”, “good night”.');
-  expect(await routineCommand('what does movie time do?')).toBe('“Movie time” does this: volume 30.');
-  expect(await routineCommand('delete the party routine')).toMatch(/no routine called “party”/);
-  expect(await routineCommand('delete the movie time routine')).toBe('Deleted the routine “Movie time”.');
-  expect(await routineCommand('delete all my routines')).toMatch(/gone/);
+  expect(await routineCommand('show my routines')).toBe('Tienes 2 rutinas: “Movie time”, “good night”.');
+  expect(await routineCommand('what does movie time do?')).toBe('“Movie time” hace esto: volume 30.');
+  expect(await routineCommand('delete the party routine')).toMatch(/No tengo ninguna rutina llamada “party”/);
+  expect(await routineCommand('delete the movie time routine')).toBe('Rutina eliminada: “Movie time”.');
+  expect(await routineCommand('delete all my routines')).toMatch(/eliminaron todas tus rutinas/);
   expect(routines()).toEqual([]);
 });
 
 it('says which part is no instant command', async () => {
   expect(await routineCommand('when I say morning, volume 40 and make coffee')).toContain('“make coffee”');
-  expect(await routineCommand('when I say mute, volume 40')).toMatch(/already a command/);
+  expect(await routineCommand('when I say mute, volume 40')).toMatch(/ya es un comando/);
   expect(routines()).toEqual([]);
 });
 
@@ -98,7 +99,7 @@ it.each([
 
 it('starts empty when what was kept is broken', async () => {
   kept.set('ultron.phone.routines', '{oops');
-  expect(await routineCommand('my routines')).toMatch(/no routines yet/);
+  expect(await routineCommand('my routines')).toMatch(/Todavía no tienes rutinas/);
   kept.set('ultron.phone.routines', '[{"say":"x"},5,null]');
-  expect(await routineCommand('my routines')).toMatch(/no routines yet/);
+  expect(await routineCommand('my routines')).toMatch(/Todavía no tienes rutinas/);
 });

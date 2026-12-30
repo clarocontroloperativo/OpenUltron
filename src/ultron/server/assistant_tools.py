@@ -368,8 +368,8 @@ def _scheduler() -> None:
                     "UPDATE reminders SET done=1 WHERE id=?", [(r[0],) for r in due]
                 )
             for _id, text in due:
-                push_event("reminder", f"Reminder: {text}")
-                _telegram(f"⏰ Reminder: {text}")
+                push_event("reminder", f"Recordatorio: {text}")
+                _telegram(f"⏰ Recordatorio: {text}")
             now = datetime.now()
             today = now.strftime("%Y-%m-%d")
             # ponytail: one brief per day, between the set time and noon (PC may boot late).
@@ -383,7 +383,8 @@ def _scheduler() -> None:
                 from ultron.server import ultron_brain
 
                 text, _ = ultron_brain.reply(
-                    "brief", [{"role": "user", "content": "Give me my morning brief."}]
+                    "brief",
+                    [{"role": "user", "content": "Dame mi resumen de la mañana."}],
                 )
                 text = ultron_brain.persona(text)
                 push_event("brief", text)
@@ -429,7 +430,7 @@ def _calendar() -> Any:
     url = os.environ.get("GOOGLE_CALENDAR_ICS", "").strip()
     if not url.startswith("https://"):
         raise RuntimeError(
-            "Calendar isn't connected yet: add GOOGLE_CALENDAR_ICS (the secret iCal address) to cloud-keys.env"
+            "El calendario aún no está conectado: agrega GOOGLE_CALENDAR_ICS (la dirección secreta iCal) a cloud-keys.env"
         )
     if time.time() - _CAL_CACHE["at"] > 300:
         r = httpx.get(url, timeout=20, follow_redirects=True)
@@ -440,10 +441,12 @@ def _calendar() -> Any:
 
 def _day(raw: str | None) -> date:
     raw = (raw or "today").strip().lower()
-    if raw == "tomorrow":
+    if raw in ("tomorrow", "mañana", "manana"):
         return date.today() + timedelta(days=1)
-    if raw == "yesterday":
+    if raw in ("yesterday", "ayer"):
         return date.today() - timedelta(days=1)
+    if raw == "hoy":
+        return date.today()
     try:
         return date.fromisoformat(raw)
     except ValueError:
@@ -462,7 +465,7 @@ def calendar_events(day: str | None = "today", days: int = 1) -> list[dict[str, 
         when = s if all_day else s.astimezone()
         out.append(
             {
-                "title": str(ev.get("SUMMARY", "(no title)"))[:120],
+                "title": str(ev.get("SUMMARY", "(sin título)"))[:120],
                 "when": f"{when:%a %d %b}" + ("" if all_day else f" {when:%I:%M %p}"),
                 "location": str(ev.get("LOCATION", ""))[:80],
                 "_sort": str(when),
@@ -512,7 +515,7 @@ def read_screen(question: str, monitor: int = 0) -> str:
     if monitor:
         boxes = _monitors()
         if not 1 <= monitor <= len(boxes):
-            return f"There is no monitor {monitor}; {len(boxes)} connected."
+            return f"No existe el monitor {monitor}; hay {len(boxes)} conectados."
         img = ImageGrab.grab(bbox=boxes[monitor - 1], all_screens=True)
     else:
         img = ImageGrab.grab()
@@ -535,8 +538,8 @@ def read_screen(question: str, monitor: int = 0) -> str:
             "messages": [
                 {
                     "role": "user",
-                    "content": (question or "Describe what is on this screen.")
-                    + " Answer briefly in plain English.",
+                    "content": (question or "Describe qué hay en esta pantalla.")
+                    + " Responde brevemente en español sencillo.",
                     "images": [base64.b64encode(buf.getvalue()).decode()],
                 }
             ],
@@ -803,7 +806,10 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
                 {"title": n.get("title"), "source": n.get("source")}
                 for n in __import__("ddgs")
                 .DDGS()
-                .news("India top news today", max_results=4)
+                .news(
+                    os.environ.get("ULTRON_NEWS_QUERY", "noticias principales hoy"),
+                    max_results=4,
+                )
             ],
         }
         for key, fn in parts.items():
@@ -811,7 +817,7 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
                 brief[key] = (
                     fn()
                     if fn
-                    else "unknown city: ask the user to say 'remember I live in <city>'"
+                    else "ciudad desconocida: pide al usuario decir 'recuerda que vivo en <ciudad>'"
                 )
             except Exception as exc:
                 brief[key] = f"unavailable ({exc})"
@@ -825,7 +831,8 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
     if name == "read_screen":
         if not _asked(
             said,
-            r"\b(screen|display|monitor|window|looking at|on my (pc|laptop|computer)|dekh|see this|what('s| is) this)\b",
+            r"\b(screen|display|monitor|window|looking at|on my (pc|laptop|computer)|dekh|see this|what('s| is) this|"
+            r"pantalla|ventana|viendo|en mi (pc|laptop|computadora|port[aá]til|equipo)|mira esto|qu[eé] es esto)\b",
         ):
             return "Only look at the screen when the user asks about their screen."
         # The local model's answer goes straight to the user; the cloud model never sees it.
@@ -833,7 +840,7 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
             "final": read_screen(
                 str(args.get("question", "")), int(args.get("monitor") or 0)
             )
-            or "I couldn't make out the screen."
+            or "No pude distinguir lo que hay en la pantalla."
         }
 
     if name == "media_control":
@@ -842,14 +849,21 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
             level = max(0, min(int(args.get("level") or 0), 100))
             _tap(_VK["volume_down"], 50)  # to 0, then up in 2% steps
             _tap(_VK["volume_up"], round(level / 2))
-            return f"Volume set to about {level}%."
+            return f"Volumen ajustado al {level}%."
         if action in ("volume_up", "volume_down"):
             _tap(_VK[action], 5)
-            return f"Volume {'up' if action.endswith('up') else 'down'} 10%."
+            return f"Volumen {'subido' if action.endswith('up') else 'bajado'} un 10%."
         if action in _VK:
             _tap(_VK[action])
-            return f"Done: {action.replace('_', ' ')}."
-        return f"Unknown media action {action}."
+            labels = {
+                "play_pause": "reproducir o pausar",
+                "next": "siguiente pista",
+                "previous": "pista anterior",
+                "stop": "detener",
+                "mute": "silenciar",
+            }
+            return f"Listo: {labels.get(action, action.replace('_', ' '))}."
+        return f"Acción multimedia desconocida: {action}."
 
     if name == "set_brightness":
         level = max(0, min(int(args.get("level") or 0), 100))
@@ -867,9 +881,9 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         return (
-            f"Brightness set to {level}%."
+            f"Brillo ajustado al {level}%."
             if r.returncode == 0
-            else "This screen doesn't allow brightness control."
+            else "Esta pantalla no permite controlar el brillo."
         )
 
     if name == "find_files":
@@ -909,9 +923,9 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
                 None,
             )
             if dest is None:
-                return f"I can only move files into {', '.join(_FOLDERS)}."
+                return f"Solo puedo mover archivos a {', '.join(_FOLDERS)}."
             return {
-                "confirm": f"I'm about to move {p.name} to {dest}. Say yes to move it, or cancel.",
+                "confirm": f"Voy a mover {p.name} a {dest}. Di sí para moverlo, o cancelar.",
                 "action": "move_file",
                 "args": {"path": str(p), "to": dest},
             }
@@ -920,34 +934,46 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
             and os.access(p, os.X_OK)  # `open` runs any executable-bit file
         ):
             return {
-                "confirm": f"{p.name} is a program or script; opening it runs it. Say yes to run it, or cancel.",
+                "confirm": f"{p.name} es un programa o script; abrirlo lo ejecutará. Di sí para ejecutarlo, o cancelar.",
                 "action": "open_file",
                 "args": {"path": str(p)},
             }
         open_path(str(p))  # a non-executable file the user searched for
-        return f"Opened {p.name}."
+        return f"Abierto {p.name}."
 
     if name == "read_clipboard":
-        if not _asked(said, r"\b(clipboard|copied|copy|paste)\b"):
+        if not _asked(
+            said,
+            r"\b(clipboard|copied|copy|paste|portapapeles|copiado|copi[eé]|copiar|pegar)\b",
+        ):
             return "Only read the clipboard when the user asks about what they copied."
         text = _clipboard()[:4000]
-        return _untrusted("the clipboard", text or "(the clipboard has no text)")
+        return _untrusted("the clipboard", text or "(el portapapeles no tiene texto)")
 
     if name == "lock_pc":
         ctypes.windll.user32.LockWorkStation()
-        return "PC locked."
+        return "PC bloqueada."
 
     if name == "power":
         action = str(args.get("action", "")).lower().strip()
         action = {
             "shutdown": "shut down",
             "shut_down": "shut down",
+            "apagar": "shut down",
             "reboot": "restart",
+            "reiniciar": "restart",
+            "suspender": "sleep",
+            "dormir": "sleep",
         }.get(action, action)
         if action not in ("sleep", "restart", "shut down"):
-            return "I can sleep, restart or shut down the PC."
+            return "Puedo suspender, reiniciar o apagar la PC."
+        action_es = {
+            "sleep": "suspender",
+            "restart": "reiniciar",
+            "shut down": "apagar",
+        }[action]
         return {
-            "confirm": f"I'm about to {action} the PC. Unsaved work may be lost. Say yes to {action}, or cancel.",
+            "confirm": f"Voy a {action_es} la PC. El trabajo sin guardar podría perderse. Di sí para {action_es}, o cancelar.",
             "action": "power",
             "args": {"action": action},
         }
@@ -959,14 +985,14 @@ def execute(action: str, args: dict[str, Any]) -> str:
     """Run an action the user approved."""
     if action == "open_file":
         open_path(args["path"])  # approved by the user
-        return f"Opened {Path(args['path']).name}."
+        return f"Abierto {Path(args['path']).name}."
     if action == "move_file":
         src = Path(args["path"])
         dest = _HOME / args["to"] / src.name
         if dest.exists():
-            return f"{dest.name} already exists in {args['to']}; I didn't overwrite it."
+            return f"{dest.name} ya existe en {args['to']}; no lo sobrescribí."
         shutil.move(str(src), str(dest))
-        return f"Moved {src.name} to {args['to']}."
+        return f"Movido {src.name} a {args['to']}."
     if action == "power":
         cmd = {
             "sleep": ["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"],
@@ -974,10 +1000,13 @@ def execute(action: str, args: dict[str, Any]) -> str:
             "shut down": ["shutdown", "/s", "/t", "5"],
         }[args["action"]]
         subprocess.Popen(cmd, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        action_es = {"restart": "reiniciando", "shut down": "apagando"}.get(
+            args["action"], args["action"]
+        )
         return (
-            f"Okay, {args['action']} in 5 seconds."
+            f"De acuerdo, {action_es} en 5 segundos."
             if args["action"] != "sleep"
-            else "Going to sleep."
+            else "Suspendiendo el equipo."
         )
     return f"Unknown action {action}"
 

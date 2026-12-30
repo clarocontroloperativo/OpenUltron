@@ -74,18 +74,22 @@ _DEFAULTS = {
     "pause_s": 1.1,
 }
 _HALLUCINATION = re.compile(
-    r"^\W*(thank you|thanks for watching|you|bye|\.+|okay)\W*$", re.I
+    r"^\W*(thank you|thanks for watching|you|bye|\.+|okay|gracias|gracias por ver|subt[ií]tulos|suscr[ií]bete|adi[oó]s)\W*$",
+    re.I,
 )
 _STOP = re.compile(
-    r"^\W*(stop|wait|enough|quiet|shut up|cancel|ruko|bas|chup)\b\W*$", re.I
+    r"^\W*(stop|wait|enough|quiet|shut up|cancel|ruko|bas|chup|para|detente|det[eé]n|espera|basta|silencio|c[aá]llate|cancela|cancelar)\b\W*$",
+    re.I,
 )
 # ponytail: speech-to-text spellings of "Ultron"; add more here if it misses you.
-_ULTRON = r"(ultron|ultrons|iron ?tron|iron throne|ultran|ultrin|altron|alltron|all tron|ul tron|ultra on|ultraon|old ron|ultrón)"
-_WAKE_PREFIX = re.compile(r"^\W*(hey|hi|he|okay|ok)?\W*" + _ULTRON + r"\b\W*", re.I)
+_ULTRON = r"(ultron|ultrons|iron ?tron|iron throne|ultran|ultrin|altron|alltron|all tron|ul tron|ultra on|ultraon|old ron|ultr[oó]n|eltron|oltron)"
+_WAKE_PREFIX = re.compile(
+    r"^\W*(hey|hi|he|okay|ok|oye|ey|hola)?\W*" + _ULTRON + r"\b\W*", re.I
+)
 _WAKE_ANY = re.compile(
     r"\b" + _ULTRON + r"\b", re.I
 )  # detection: "Ultron" anywhere in the burst
-_STT_HINTS = "Ultron, bug bounty, recon, scope, findings, Telegram, Gmail, calendar, reminder, YouTube, Chrome."
+_STT_HINTS = "Ultron, Ultrón, modo piloto, Telegram, Gmail, calendario, recordatorio, YouTube, Chrome, calculadora, correo, clima, noticias, bug bounty."
 _VIRTUAL = re.compile(
     r"virtual|oculus|vad|stereo mix|sound mapper|hands-free|cable|voicemeeter", re.I
 )
@@ -190,7 +194,7 @@ def _uses_local_omniroute() -> bool:
 
 
 def _stt_language() -> str:
-    return os.environ.get("ULTRON_STT_LANGUAGE", "").strip().lower() or "en"
+    return os.environ.get("ULTRON_STT_LANGUAGE", "").strip().lower() or "es"
 
 
 def _omniroute_cmd() -> str | None:
@@ -549,7 +553,8 @@ class Mouth:
                 log.warning("No offline voice: install espeak-ng")
                 return
             # text on stdin, so a reply starting with "-" is never read as a flag
-            p = subprocess.Popen([espeak], stdin=subprocess.PIPE)
+            cmd = [espeak, "-v", "es"] if _stt_language().startswith("es") else [espeak]
+            p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
             p.stdin.write(text.encode())
             p.stdin.close()
             while p.poll() is None:
@@ -625,14 +630,20 @@ def _persona(text: str) -> str:
             text,
             flags=re.I,
         )
+        text = re.sub(
+            r"\bcread[oa] por (mi|tu) creador\b",
+            f"creado por {creator}",
+            text,
+            flags=re.I,
+        )
     return text
 
 
 class Brain:
     SYSTEM = (
-        "You are Ultron, the user's personal AI assistant, created by your creator. Address the user as 'sir'. "
-        "Your manner is calm, confident, precise and a little dramatic, but always loyal and helpful to the user. "
-        "You are speaking out loud: answer in one to three short sentences, no lists or markdown."
+        "Eres Ultron, el asistente personal de IA del usuario, creado por tu creador. Dirígete al usuario como 'señor'. "
+        "Tu estilo es sereno, seguro, preciso y un poco dramático, pero siempre leal y útil. "
+        "Estás hablando en voz alta: responde siempre en español en una a tres frases cortas, sin listas ni markdown."
     )
 
     def __init__(self, mouth: Mouth):
@@ -650,10 +661,10 @@ class Brain:
         self.history.append({"role": "user", "content": text})
         messages = [
             {"role": "system", "content": self.system_prompt()},
-            {"role": "user", "content": "Who are you, and are you made by NVIDIA?"},
+            {"role": "user", "content": "¿Quién eres, y fuiste hecho por NVIDIA?"},
             {
                 "role": "assistant",
-                "content": "I am Ultron, sir, an Artificial Intelligence created by your creator.",
+                "content": "Soy Ultron, señor, una Inteligencia Artificial creada por tu creador.",
             },
             *self.history[-12:],
         ]
@@ -681,7 +692,10 @@ class Brain:
                         pending = pending[m.end() :]
         except Exception as exc:
             log.warning("Brain request failed: %s", exc)
-            full = full or "Sorry sir, I can't reach my brain right now."
+            full = (
+                full
+                or "Lo siento señor, no puedo conectar con mi cerebro en este momento."
+            )
             pending = pending or full
         if gen == self.mouth.gen:
             self.mouth.say(_persona(pending))
@@ -740,7 +754,11 @@ def list_mics() -> list[str]:
 
 # "Learn my voice" opens the voice setup in the window (recording there, never by ear:
 # by ear it learned Ultron's own prompts). The server answers it and "forget my voice".
-_LEARN = re.compile(r"\b(learn|train on|record|set up|remember) my voice\b", re.I)
+_LEARN = re.compile(
+    r"\b((learn|train on|record|set up|remember) my voice|"
+    r"(aprende|entrena|graba|configura|recuerda) mi voz)\b",
+    re.I,
+)
 
 
 class Ears:
@@ -751,11 +769,14 @@ class Ears:
     def _models(self):
         from faster_whisper import WhisperModel
 
-        # No ready-made offline "Ultron" detector exists, so a tiny Whisper model checks the
-        # first moment of every burst of speech (~0.3 s on an idle CPU), then base.en hears the rest.
-        wake = WhisperModel("tiny.en", device="cpu", compute_type="int8", cpu_threads=2)
+        # Use multilingual Whisper models when listening in Spanish (or any non-English
+        # language) so speech-to-text transcribes Spanish accurately.
+        lang = _stt_language()
+        wake_name = "tiny.en" if lang == "en" else "tiny"
+        default_stt = "base.en" if lang == "en" else "base"
+        wake = WhisperModel(wake_name, device="cpu", compute_type="int8", cpu_threads=2)
         stt = WhisperModel(
-            os.environ.get("ULTRON_DESKTOP_STT", "base.en"),
+            os.environ.get("ULTRON_DESKTOP_STT", default_stt),
             device="cpu",
             compute_type="int8",
         )
@@ -765,7 +786,7 @@ class Ears:
     def burst_text(wake, audio: np.ndarray) -> str:
         segs, _ = wake.transcribe(
             audio,
-            language="en",
+            language=_stt_language(),
             beam_size=1,
             hotwords="Ultron",
             without_timestamps=True,
@@ -899,7 +920,7 @@ class Ears:
             if not voiced and time.time() - start > 5:
                 self.app.set_state("idle")
                 if wake_word:
-                    self.app.mouth.say("Yes, sir?")
+                    self.app.mouth.say("¿Sí, señor?")
                     self.app.conversing = True
                 return
         audio = np.concatenate(frames).astype(np.float32) / 32768.0
@@ -919,7 +940,7 @@ class Ears:
         log.info("Heard: %s", text[:200])
         if not text or _HALLUCINATION.match(text):
             if wake_word:
-                self.app.mouth.say("Yes, sir?")
+                self.app.mouth.say("¿Sí, señor?")
                 self.app.conversing = True
             return
         if not owner_voice(audio):
@@ -1251,8 +1272,8 @@ class Widget:
         if IS_WIN:  # Pilot (and its pill) is Windows-only for now
             self._pill_init(tk, sw)
         self.menu = tk.Menu(self.win, tearoff=0)
-        self.menu.add_command(label="Open Ultron", command=open_hud)
-        self.menu.add_command(label="Hide this widget", command=app.toggle_widget)
+        self.menu.add_command(label="Abrir Ultron", command=open_hud)
+        self.menu.add_command(label="Ocultar este widget", command=app.toggle_widget)
         for ev, fn in (
             ("<ButtonPress-1>", self._down),
             ("<B1-Motion>", self._drag),
@@ -1379,21 +1400,21 @@ class UltronApp:
     # "local" proves is who answers, not that nothing at all leaves: a vision question
     # still posts its frame to a cloud key when one is set, so the words claim only this.
     MODES = {
-        "local": "local (this PC answers)",
-        "hybrid": "hybrid (cloud, then local)",
-        "cloud": "cloud",
-        "none": "no brain (see desktop.log)",
+        "local": "local (responde esta PC)",
+        "hybrid": "híbrido (nube y luego local)",
+        "cloud": "nube",
+        "none": "sin cerebro (ver desktop.log)",
     }
     TIPS = {
-        "idle": 'Ultron: say "Ultron"',
-        "follow": "Ultron: listening for your follow-up",
-        "hearing": "Ultron: hearing you",
-        "thinking": "Ultron: thinking",
-        "speaking": "Ultron: speaking",
-        "paused": "Ultron: microphone off",
-        "error": "Ultron: microphone problem (see desktop.log)",
-        "starting": "Ultron: starting up",
-        "failed": "Ultron: couldn't start (see desktop.log)",
+        "idle": 'Ultron: di "Ultron"',
+        "follow": "Ultron: esperando tu continuación",
+        "hearing": "Ultron: escuchándote",
+        "thinking": "Ultron: pensando",
+        "speaking": "Ultron: hablando",
+        "paused": "Ultron: micrófono apagado",
+        "error": "Ultron: problema de micrófono (ver desktop.log)",
+        "starting": "Ultron: iniciando",
+        "failed": "Ultron: no pudo iniciar (ver desktop.log)",
     }
 
     def __init__(self):
@@ -1535,51 +1556,51 @@ class UltronApp:
             for n in list_mics()
         ]
         return pystray.Menu(
-            Item("Open Ultron", lambda *_: open_hud(), default=True),
+            Item("Abrir Ultron", lambda *_: open_hud(), default=True),
             Item(
-                "Floating widget",
+                "Widget flotante",
                 lambda *_: self.toggle_widget(),
                 checked=lambda _i: self.s.get("widget", True),
             ),
             Item(
-                'Listening ("Ultron")',
+                'Escuchando ("Ultron")',
                 self._toggle("listening"),
                 checked=lambda _i: self.s["listening"],
             ),
             Item(
-                "Private voice (offline, robotic)",
+                "Voz privada (sin internet, robótica)",
                 self._toggle("private_voice"),
                 checked=lambda _i: self.s["private_voice"],
             ),
             Item(
-                lambda _i: f"Brain: {self.MODES.get(self.mode, 'checking…')}",
+                lambda _i: f"Cerebro: {self.MODES.get(self.mode, 'comprobando…')}",
                 lambda *_: None,
                 enabled=False,
             ),
-            Item("Microphone", pystray.Menu(*mics)),
+            Item("Micrófono", pystray.Menu(*mics)),
             Item(
-                "Start with Windows" if IS_WIN else "Start at login",
+                "Iniciar con Windows" if IS_WIN else "Iniciar al encender",
                 lambda *_: set_autostart(not autostart_on()),
                 checked=lambda _i: autostart_on(),
             ),
             Item(
-                "Start Ollama with Ultron",
+                "Iniciar Ollama con Ultron",
                 lambda *_: self._toggle_ollama(),
                 checked=lambda _i: bool(self.s.get("ollama_autostart", False)),
             ),
             Item(
-                "Pilot mode (I drive the PC)",
+                "Modo Piloto (yo controlo la PC)",
                 lambda *_: self._set_pilot(not self.pilot),
                 checked=lambda _i: bool(self.pilot),
             ),
             pystray.Menu.SEPARATOR,
             Item(
-                "Support Ultron",
+                "Apoyar a Ultron",
                 lambda *_: webbrowser.open(
                     "https://github.com/codeWithNitish01/OpenUltron#support-ultron"
                 ),
             ),
-            Item("Quit Ultron", self.quit),
+            Item("Salir de Ultron", self.quit),
         )
 
     def _toggle_ollama(self) -> None:
@@ -1593,11 +1614,11 @@ class UltronApp:
             return
         url = first_run.ollama_url()
         if _ollama_answers(url):
-            self.notify(f"Ollama is already running at {url}.")
+            self.notify(f"Ollama ya está ejecutándose en {url}.")
             return
         with open(HOME_DIR / "desktop-services.log", "ab") as out:
             problem = ensure_ollama(url, True, out)
-        self.notify(problem or f"Starting Ollama at {url}.")
+        self.notify(problem or f"Iniciando Ollama en {url}.")
 
     def toggle_widget(self) -> None:
         self.s["widget"] = not self.s.get("widget", True)
@@ -1622,15 +1643,15 @@ class UltronApp:
             problems = ensure_services()
         except Exception:
             log.exception("Ultron couldn't start its services")
-            problems = ["Ultron couldn't start its services"]
+            problems = ["Ultron no pudo iniciar sus servicios"]
         if not _port_open(int(API.rsplit(":", 1)[1])):
             # No brain to talk to: listening would only fail. Stay in the tray so the
             # user sees the problem and can Quit; the details are in desktop.log.
             log.error("Ultron isn't running: %s", "; ".join(problems) or "no server")
             self.set_state("failed")
             self.notify(
-                (problems[0] if problems else "The Ultron server isn't running")
-                + ". Details are in desktop.log."
+                (problems[0] if problems else "El servidor de Ultron no está activo")
+                + ". Revisa desktop.log para más detalles."
             )
             return
         if problems:
@@ -1639,7 +1660,7 @@ class UltronApp:
         self.set_state("idle")
         threading.Thread(target=self._events, daemon=True, name="ultron-events").start()
         threading.Thread(target=self.ears.run, daemon=True, name="ultron-ears").start()
-        self.mouth.say("Ultron online.")
+        self.mouth.say("Ultron en línea.")
 
     def run(self) -> None:
         import pystray
@@ -1650,7 +1671,7 @@ class UltronApp:
         self.icon = pystray.Icon(
             "ultron",
             self._image(self.COLORS["starting"]),
-            "Ultron: starting up",
+            "Ultron: iniciando",
             self.menu(),
         )
         threading.Thread(target=self._boot, daemon=True, name="ultron-boot").start()
